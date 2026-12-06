@@ -1,39 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { feature, mesh } from 'topojson-client';
+import { CLIMATE_COLORS, LEGEND_LABELS, getDistrictClimateColor } from './climateConfig';
+import { useTheme } from './useTheme';
 
-const CLIMATE_COLORS = {
-  'Hot_dry': '#ef4444',
-  'Hot_humid': '#991b1b',
-  'Composite_1': '#facc15',
-  'Composite_2': '#f97316',
-  'Temperate': '#06b6d4',
-  'Cold': '#1d4ed8',
-  '': '#e2e8f0',
-};
+const MAP_WIDTH = 560;
+const MAP_HEIGHT = 420;
 
-const LEGEND_LABELS = {
-  'Hot_dry': 'Hot-dry',
-  'Hot_humid': 'Hot-humid',
-  'Composite_1': 'Composite-dry',
-  'Composite_2': 'Composite-humid',
-  'Temperate': 'Temperate',
-  'Cold': 'Cold',
-};
-
-const MAP_WIDTH = 620;
-const MAP_HEIGHT = 460;
-
-export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
+export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistrictsLoaded }) {
   const svgRef = useRef(null);
   const containerRef = useRef(null);
   const [climateTypes, setClimateTypes] = useState({});
   const [mapReady, setMapReady] = useState(false);
+  const { isDark } = useTheme();
 
-  // Keep latest callbacks in refs so D3 listeners never force a full SVG rebuild
   const clickCbRef = useRef(onDistrictClick);
   const hoverCbRef = useRef(onDistrictHover);
+  const loadedCbRef = useRef(onDistrictsLoaded);
   const climateRef = useRef(climateTypes);
+  const darkRef = useRef(isDark);
 
   useEffect(() => {
     clickCbRef.current = onDistrictClick;
@@ -44,8 +29,16 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
   }, [onDistrictHover]);
 
   useEffect(() => {
+    loadedCbRef.current = onDistrictsLoaded;
+  }, [onDistrictsLoaded]);
+
+  useEffect(() => {
     climateRef.current = climateTypes;
   }, [climateTypes]);
+
+  useEffect(() => {
+    darkRef.current = isDark;
+  }, [isDark]);
 
   useEffect(() => {
     const baseUrl = import.meta.env.VITE_API_URL ?? '';
@@ -55,13 +48,24 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
       .catch(() => setClimateTypes({}));
   }, []);
 
-  // Build the SVG map once on mount
+  // Build SVG map once on mount
   useEffect(() => {
     let cancelled = false;
     d3.json('/india.json').then((topology) => {
       if (cancelled || !svgRef.current) return;
 
       const india = feature(topology, topology.objects.districts);
+      if (loadedCbRef.current) {
+        const list = india.features
+          .map((f) => ({
+            district: (f.properties?.district || '').trim(),
+            state: (f.properties?.st_nm || '').trim(),
+          }))
+          .filter((d) => d.district)
+          .sort((a, b) => a.district.localeCompare(b.district));
+        loadedCbRef.current(list);
+      }
+
       const projection = d3.geoMercator().fitExtent(
         [[10, 10], [MAP_WIDTH - 10, MAP_HEIGHT - 10]],
         india
@@ -75,12 +79,7 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
 
       svg.selectAll('*').remove();
 
-      const getDistrictColor = (d) => {
-        const district = (d.properties.district || '').trim().toLowerCase();
-        const state = (d.properties.st_nm || '').trim().toLowerCase();
-        const climate = climateRef.current[`${district}|${state}`] || '';
-        return CLIMATE_COLORS[climate] || '#e2e8f0';
-      };
+      const getDistrictColor = (d) => getDistrictClimateColor(d, climateRef.current);
 
       const positionTooltip = (event) => {
         const host = containerRef.current;
@@ -88,9 +87,9 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
         const [px, py] = d3.pointer(event, host);
         const tooltipEl = document.getElementById('tooltip');
         if (!tooltipEl) return;
-        const maxLeft = Math.max(12, host.clientWidth - 190);
+        const maxLeft = Math.max(12, host.clientWidth - 210);
         tooltipEl.style.left = `${Math.min(px + 14, maxLeft)}px`;
-        tooltipEl.style.top = `${Math.max(8, py - 34)}px`;
+        tooltipEl.style.top = `${Math.max(8, py - 38)}px`;
       };
 
       svg
@@ -100,21 +99,23 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
         .attr('class', 'district')
         .attr('d', path)
         .attr('fill', getDistrictColor)
-        .attr('stroke', '#ffffff')
+        .attr('stroke', darkRef.current ? '#0F172A' : '#FFFFFF')
         .attr('stroke-width', 0.45)
         .style('cursor', 'pointer')
-        .style('transition', 'fill 0.14s ease, stroke-width 0.14s ease')
+        .style('transition', 'fill 140ms ease, stroke-width 140ms ease')
         .on('mouseover', function (event, d) {
           d3.select(this)
-            .attr('fill', '#fbbf24')
-            .attr('stroke', '#0f172a')
-            .attr('stroke-width', 1.1)
+            .attr('fill', '#2DD4BF')
+            .attr('stroke', darkRef.current ? '#F8FAFC' : '#0F172A')
+            .attr('stroke-width', 1.2)
             .raise();
 
           const tooltipEl = document.getElementById('tooltip');
           if (tooltipEl) {
             tooltipEl.style.display = 'block';
-            tooltipEl.textContent = `${d.properties.district}${d.properties.st_nm ? `, ${d.properties.st_nm}` : ''}`;
+            const distLabel = d.properties?.district || '';
+            const stateLabel = d.properties?.st_nm ? ` · ${d.properties.st_nm}` : '';
+            tooltipEl.textContent = `${distLabel}${stateLabel}`;
             positionTooltip(event);
           }
 
@@ -128,7 +129,7 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
         .on('mouseout', function (event, d) {
           d3.select(this)
             .attr('fill', getDistrictColor(d))
-            .attr('stroke', '#ffffff')
+            .attr('stroke', darkRef.current ? '#0F172A' : '#FFFFFF')
             .attr('stroke-width', 0.45);
 
           const tooltipEl = document.getElementById('tooltip');
@@ -153,9 +154,9 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
           .attr('class', 'state-mesh')
           .attr('d', path)
           .attr('fill', 'none')
-          .attr('stroke', '#0f172a')
-          .attr('stroke-width', 1.1)
-          .attr('stroke-opacity', 0.28)
+          .attr('stroke', darkRef.current ? '#94A3B8' : '#0F172A')
+          .attr('stroke-width', 1)
+          .attr('stroke-opacity', 0.3)
           .attr('pointer-events', 'none');
       }
 
@@ -167,9 +168,9 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
           .attr('class', 'country-mesh')
           .attr('d', path)
           .attr('fill', 'none')
-          .attr('stroke', '#0f172a')
-          .attr('stroke-width', 1.3)
-          .attr('stroke-opacity', 0.4)
+          .attr('stroke', darkRef.current ? '#CBD5E1' : '#0F172A')
+          .attr('stroke-width', 1.2)
+          .attr('stroke-opacity', 0.42)
           .attr('pointer-events', 'none');
       }
 
@@ -181,76 +182,44 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover }) {
     };
   }, []);
 
-  // Update district fills smoothly whenever climateTypes loads
+  // Recolor districts when climateTypes or theme updates
   useEffect(() => {
     if (!mapReady || !svgRef.current) return;
-    d3.select(svgRef.current)
+    const svg = d3.select(svgRef.current);
+    svg
       .selectAll('path.district')
-      .attr('fill', (d) => {
-        const district = (d.properties.district || '').trim().toLowerCase();
-        const state = (d.properties.st_nm || '').trim().toLowerCase();
-        const climate = climateTypes[`${district}|${state}`] || '';
-        return CLIMATE_COLORS[climate] || '#e2e8f0';
-      });
-  }, [climateTypes, mapReady]);
+      .attr('fill', (d) => getDistrictClimateColor(d, climateTypes))
+      .attr('stroke', isDark ? '#0F172A' : '#FFFFFF');
+    svg.selectAll('path.state-mesh').attr('stroke', isDark ? '#94A3B8' : '#0F172A');
+    svg.selectAll('path.country-mesh').attr('stroke', isDark ? '#CBD5E1' : '#0F172A');
+  }, [climateTypes, isDark, mapReady]);
 
   return (
     <div
       ref={containerRef}
-      style={{
-        position: 'relative',
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      className="relative w-full flex flex-col items-center justify-center gap-gutter-md"
     >
-      <svg
-        ref={svgRef}
-        style={{
-          width: '100%',
-          maxWidth: 540,
-          maxHeight: 430,
-          height: 'auto',
-          display: 'block',
-        }}
-      />
+      <div className="w-full flex items-center justify-center rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline p-3">
+        <svg
+          ref={svgRef}
+          className="w-full max-w-[460px] max-h-[370px] h-auto block"
+        />
+      </div>
 
-      <div
-        className="climate-legend"
-        style={{
-          position: 'absolute',
-          top: 8,
-          right: 8,
-          background: 'rgba(255, 255, 255, 0.94)',
-          backdropFilter: 'blur(6px)',
-          border: '1px solid #e2e8f0',
-          borderRadius: 10,
-          padding: '8px 12px',
-          boxShadow: '0 4px 14px rgba(15, 23, 42, 0.06)',
-          fontSize: 12,
-          zIndex: 5,
-        }}
-      >
-        <div style={{ fontSize: 12, fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
-          Climate Zones
-        </div>
+      {/* Horizontal Climate Legend Pill Bar */}
+      <div className="w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-3 py-2 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline">
+        <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">
+          Climate Zones:
+        </span>
         {Object.entries(LEGEND_LABELS).map(([key, label]) => (
-          <div key={key} style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+          <div key={key} className="inline-flex items-center gap-1.5">
             <span
-              style={{
-                display: 'inline-block',
-                width: 12,
-                height: 12,
-                background: CLIMATE_COLORS[key],
-                border: '1px solid rgba(15,23,42,0.18)',
-                borderRadius: 3,
-                marginRight: 7,
-                flexShrink: 0,
-              }}
+              className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+              style={{ backgroundColor: CLIMATE_COLORS[key] }}
             />
-            <span style={{ color: '#334155', fontSize: 11.5 }}>{label}</span>
+            <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+              {label}
+            </span>
           </div>
         ))}
       </div>

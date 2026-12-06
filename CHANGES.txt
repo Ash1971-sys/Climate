@@ -43,6 +43,24 @@ C. UI & UX Smoothness Improvements
   loading states, and Escape-key modal dismissal.
 - Aligned frontend/src/HowToUse.jsx with the updated page layout and styles.
 
+D. Shared Map Config & Bento UI Redesign (Light/Dark Theme)
+- Extracted shared climate palette, legend labels, and district lookup
+  into frontend/src/climateConfig.js and reused them across both
+  frontend/src/IndiaMap.jsx and frontend/src/IndiaMapMobile.jsx.
+- Added Plus Jakarta Sans, JetBrains Mono, Material Symbols Outlined, and
+  Tailwind Bento design tokens in frontend/index.html and
+  frontend/src/index.css.
+- Added persistent Light/Dark mode toggle via ThemeContext.jsx and
+  useTheme.js.
+- Redesigned frontend/src/VerticalNavbar.jsx into a top Bento header bar
+  with route navigation, quick city presets, Export/Data trigger, and
+  animated pill theme switch (keeping only Ashmit Rana attribution).
+- Redesigned frontend/src/App.jsx with 4 live KPI Bento cards, searchable
+  India district map, Design Conditions telemetry card, Regional Corridors,
+  Quick-Launch District Analytics table, and full-analytics modal.
+- Restyled frontend/src/About.jsx and frontend/src/HowToUse.jsx in the
+  matching Bento Light/Dark theme.
+
 ========================================================================
 2. PROCESS & LOCAL RUN STEPS
 ========================================================================

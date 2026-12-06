@@ -28,75 +28,78 @@ const analysisSections = [
   },
   {
     title: 'Psychrometric Chart',
-    text: "Interactive chart plotting hourly climate conditions in psychrometric space. Overlay passive strategies such as natural ventilation, evaporative cooling, thermal mass, and sun shading to evaluate comfort potential.",
+    text: 'Interactive chart plotting hourly climate conditions in psychrometric space. Overlay passive strategies such as natural ventilation, evaporative cooling, thermal mass, and sun shading to evaluate comfort potential.',
     img: '/Biolclimatic_Chart.png',
   },
 ];
 
 export default function HowToUse() {
   return (
-    <div className="page-shell fade-in-up">
-      <div className="mx-auto" style={{ maxWidth: 1020 }}>
-        <div className="text-center mb-4">
-          <h1 className="display-6 fw-bold text-dark mb-2">How to Use</h1>
-          <p className="text-secondary mb-0">
-            Quick guide to exploring district climate zones, visual analytics, and weather file exports
-          </p>
+    <main className="flex flex-col gap-gutter-lg fade-in-up">
+      <section className="bento-card rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline p-6 text-center">
+        <h1 className="font-display text-display-lg-mobile sm:text-display-lg text-light-on-surface dark:text-dark-on-surface mb-2">
+          How to Use
+        </h1>
+        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant m-0">
+          Guide to exploring district climate zones, visual analytics, and weather dataset downloads
+        </p>
+      </section>
+
+      <section className="bento-card rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline p-6">
+        <h2 className="font-headline text-headline-md text-light-primary dark:text-dark-primary mb-2">
+          1. Interactive Map &amp; Quick Presets
+        </h2>
+        <ul className="list-unstyled m-0 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-1.5">
+          <li>• Hover over any district on the India map to update the KPI telemetry cards and Design Conditions panel.</li>
+          <li>• Use the header city pills, corridor bars, or the search box to jump directly to any of 700+ districts.</li>
+          <li>• Click a district to launch full weather summary tables, distribution plots, and the psychrometric chart.</li>
+        </ul>
+      </section>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+        {analysisSections.map((section) => (
+          <article
+            key={section.title}
+            className="bento-card hover-lift rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline overflow-hidden flex flex-col"
+          >
+            <div className="bg-light-surface-container dark:bg-dark-surface-container p-4 flex items-center justify-center border-b border-light-outline dark:border-dark-outline">
+              <img
+                src={section.img}
+                alt={section.title}
+                className="max-h-52 w-auto rounded-md object-contain shadow-sm"
+              />
+            </div>
+            <div className="p-5 flex flex-col gap-1.5">
+              <h3 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface m-0">
+                {section.title}
+              </h3>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant m-0 leading-relaxed">
+                {section.text}
+              </p>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section className="bento-card rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline p-6">
+        <h2 className="font-headline text-headline-md text-light-primary dark:text-dark-primary mb-2">
+          2. Weather Dataset Exports
+        </h2>
+        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-2">
+          Open the <strong className="text-light-on-surface dark:text-dark-on-surface">Download Datasets</strong> tab inside any district popup to export:
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <span className="px-3 py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-mono text-mono-sm">
+            .epw — Building Simulation Weather
+          </span>
+          <span className="px-3 py-1 rounded-full bg-light-blue-container dark:bg-dark-blue-container text-light-on-blue-container dark:text-dark-on-blue-container font-mono text-mono-sm">
+            .binm — Bin Meteorological Format
+          </span>
+          <span className="px-3 py-1 rounded-full bg-light-amber-container dark:bg-dark-amber-container text-light-on-amber-container dark:text-dark-on-amber-container font-mono text-mono-sm">
+            .csv — Tabulated Hourly Data
+          </span>
         </div>
-
-        <section className="card border-0 shadow-sm rounded-4 mb-4">
-          <div className="card-body p-4">
-            <h2 className="h4 fw-bold text-primary mb-3">1. Interactive Map Navigation</h2>
-            <ul className="list-unstyled mb-0 text-secondary" style={{ lineHeight: 1.75 }}>
-              <li className="mb-2">• On the home page, view the district-level climate zone map of India.</li>
-              <li>• Hover over any district to inspect heating, cooling, evaporation, and degree-day metrics in the Design Conditions panel, or click to open full analytics.</li>
-            </ul>
-          </div>
-        </section>
-
-        <section className="mb-4">
-          <h2 className="h4 fw-bold text-primary mb-3 px-1">2. District Climate Analysis</h2>
-          <div className="d-flex flex-column gap-4">
-            {analysisSections.map((section, idx) => (
-              <div
-                key={section.title}
-                className="card border-0 shadow-sm rounded-4 hover-lift overflow-hidden"
-              >
-                <div className={`row g-0 align-items-center ${idx % 2 === 1 ? 'flex-md-row-reverse' : ''}`}>
-                  <div className="col-md-5 p-3 text-center bg-light">
-                    <img
-                      src={section.img}
-                      alt={section.title}
-                      className="img-fluid rounded-3 shadow-sm"
-                      style={{ maxHeight: 230, objectFit: 'contain' }}
-                    />
-                  </div>
-                  <div className="col-md-7 p-4">
-                    <h3 className="h5 fw-bold text-dark mb-2">{section.title}</h3>
-                    <p className="text-secondary mb-0" style={{ lineHeight: 1.7 }}>
-                      {section.text}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="card border-0 shadow-sm rounded-4">
-          <div className="card-body p-4">
-            <h2 className="h4 fw-bold text-primary mb-3">3. Downloads</h2>
-            <p className="text-secondary mb-2">
-              Open the <strong>Download</strong> tab inside any district popup to export weather datasets in:
-            </p>
-            <ul className="list-unstyled mb-0 text-secondary" style={{ lineHeight: 1.75 }}>
-              <li>• <strong>.epw</strong> — Hourly building simulation weather file</li>
-              <li>• <strong>.binm</strong> — Bin meteorological format</li>
-              <li>• <strong>.csv</strong> — Tabulated hourly climate dataset</li>
-            </ul>
-          </div>
-        </section>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
