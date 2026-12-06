@@ -89,13 +89,6 @@ export async function getDistrictTelemetry(district, stateName = '') {
   return promise;
 }
 
-export function prefetchDistrictTelemetry(district, stateName = '') {
-  if (!district) return;
-  const key = cacheKey(district);
-  if (telemetryCache.has(key) || inflightTelemetry.has(key)) return;
-  getDistrictTelemetry(district, stateName).catch(() => {});
-}
-
 /**
  * Yield to the browser main thread between heavy chart/DOM updates to protect INP.
  */

@@ -1,6 +1,6 @@
 import React from 'react';
 import IndiaMap from './IndiaMap';
 
-export default function ResponsiveIndiaMap(props) {
+export default React.memo(function ResponsiveIndiaMap(props) {
   return <IndiaMap {...props} />;
-}
+});

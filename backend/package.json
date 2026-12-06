@@ -19,6 +19,7 @@
     "mongoose": "^8.15.1",
     "node-fetch": "^2.7.0",
     "path": "^0.12.7",
+    "psychrolib": "1.1.1",
     "xlsx": "^0.18.5"
   }
 }

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci --prefix frontend && npm ci --prefix backend",
+  "buildCommand": "npm run build --prefix frontend",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "api/climate.js": {
+      "includeFiles": "backend/*.xlsx"
+    },
+    "api/psychrometry.py": {
+      "includeFiles": "{python/**/*.py,python/*.json,backend/file_mappings/epwFileIds.json}",
+      "excludeFiles": "{frontend/**,backend/node_modules/**,node_modules/**,python/Passive_Design_Consultant.py}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/epw/psychrometry/save-svg", "destination": "/api/psychrometry" },
+    { "source": "/api/epw/:path*", "destination": "/api/climate?epwPath=:path*" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/how-to-use", "destination": "/index.html" }
+  ]
+}

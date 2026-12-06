@@ -18,6 +18,7 @@ const MAP_HEIGHT = 420;
 export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistrictsLoaded }) {
   const containerRef = useRef(null);
   const stateCacheRef = useRef(new Map());
+  const stateRequestRef = useRef(0);
   const { isDark } = useTheme();
 
   const [climateTypes, setClimateTypes] = useState({});
@@ -25,6 +26,7 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistricts
   const [activeState, setActiveState] = useState(null);
   const [districtsGeo, setDistrictsGeo] = useState(null);
   const [loadingState, setLoadingState] = useState(false);
+  const [stateError, setStateError] = useState('');
   const [hoveredKey, setHoveredKey] = useState(null);
   const [tooltip, setTooltip] = useState({ visible: false, text: '', x: 0, y: 0 });
 
@@ -74,22 +76,39 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistricts
   }, [onDistrictsLoaded]);
 
   // Compute projection & SVG paths cleanly for either All-India States or drilled-in State Districts
-  const { pathGen, projection, featuresToRender } = useMemo(() => {
+  const { projection, featuresToRender } = useMemo(() => {
     const activeGeo = activeState && districtsGeo ? districtsGeo : statesGeo;
     if (!activeGeo) {
-      return { pathGen: null, projection: null, featuresToRender: [] };
+      return { projection: null, featuresToRender: [] };
     }
     const proj = geoMercator().fitExtent([[14, 14], [MAP_WIDTH - 14, MAP_HEIGHT - 14]], activeGeo);
     const pg = geoPath().projection(proj);
-    return { pathGen: pg, projection: proj, featuresToRender: activeGeo.features || [] };
-  }, [activeState, districtsGeo, statesGeo]);
+    const isDistrictView = Boolean(activeState && districtsGeo);
+    const features = activeGeo.features.map((feature, index) => {
+      const state = (feature.properties?.st_nm || '').trim();
+      const district = (feature.properties?.district || '').trim();
+      return {
+        key: `${state}|${district}|${index}`,
+        path: pg(feature),
+        state,
+        district,
+        fill: isDistrictView
+          ? getDistrictClimateColor(feature, climateTypes)
+          : getStateDominantColor(state, climateTypes),
+      };
+    });
+    return { projection: proj, featuresToRender: features };
+  }, [activeState, climateTypes, districtsGeo, statesGeo]);
 
   const loadStateDistricts = async (stateName) => {
     const slug = slugifyState(stateName);
     if (!slug) return;
+    const request = ++stateRequestRef.current;
     setActiveState(stateName);
+    setStateError('');
     if (stateCacheRef.current.has(slug)) {
       setDistrictsGeo(stateCacheRef.current.get(slug));
+      setLoadingState(false);
       return;
     }
     setLoadingState(true);
@@ -104,11 +123,15 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistricts
         includeCountryMesh: false,
       });
       stateCacheRef.current.set(slug, parsed.geo);
-      setDistrictsGeo(parsed.geo);
+      if (request === stateRequestRef.current) setDistrictsGeo(parsed.geo);
     } catch {
-      setDistrictsGeo(null);
+      if (request === stateRequestRef.current) {
+        setActiveState(null);
+        setDistrictsGeo(null);
+        setStateError(`Couldn’t load districts for ${stateName}. Select the state to retry.`);
+      }
     } finally {
-      setLoadingState(false);
+      if (request === stateRequestRef.current) setLoadingState(false);
     }
   };
 
@@ -136,8 +159,10 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistricts
           <button
             type="button"
             onClick={() => {
+              stateRequestRef.current += 1;
               setActiveState(null);
               setDistrictsGeo(null);
+              setLoadingState(false);
               setHoveredKey(null);
               setTooltip((t) => ({ ...t, visible: false }));
             }}
@@ -149,56 +174,54 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistricts
         )}
 
         {loadingState && (
-          <div className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline font-mono text-mono-sm text-light-primary dark:text-dark-primary">
+          <div role="status" className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline font-mono text-mono-sm text-light-primary dark:text-dark-primary">
             Loading districts...
           </div>
         )}
 
-        {!pathGen ? (
+        {stateError && <p role="status" className="absolute top-2.5 left-2.5 right-2.5 z-10 rounded-lg bg-light-surface dark:bg-dark-surface p-2 text-body-sm">{stateError}</p>}
+
+        {!projection ? (
           <div className="w-full h-full rounded-md skeleton-shimmer" aria-label="Loading India climate map" />
         ) : (
           <svg
             viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
             preserveAspectRatio="xMidYMid meet"
             className="w-full h-full block select-none"
-            role="img"
+            role="group"
             aria-label={isDistrictView ? `District map of ${activeState}` : 'Interactive climate map of India'}
           >
             <g>
-              {featuresToRender.map((feat, idx) => {
-                const props = feat.properties || {};
-                const dPath = pathGen(feat);
+              {featuresToRender.map(({ key, path: dPath, state: stName, district: distName, fill }) => {
                 if (!dPath) return null;
-
-                const stName = (props.st_nm || '').trim();
-                const distName = (props.district || '').trim();
-                const key = isDistrictView ? `${distName}|${stName}|${idx}` : `${stName}|${idx}`;
                 const isHovered = hoveredKey === key;
-
-                const baseFill = isDistrictView
-                  ? getDistrictClimateColor(feat, climateTypes)
-                  : getStateDominantColor(stName, climateTypes);
+                const label = isDistrictView ? `${distName}, ${stName}` : stName;
+                const select = () => {
+                  if (isDistrictView) onDistrictClick?.(distName, stName);
+                  else if (stName) loadStateDistricts(stName);
+                };
 
                 return (
                   <path
                     key={key}
                     d={dPath}
-                    fill={isHovered ? '#2DD4BF' : baseFill}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={label}
+                    fill={isHovered ? '#2DD4BF' : fill}
                     stroke={isHovered ? (isDark ? '#F8FAFC' : '#0F172A') : isDark ? '#0F172A' : '#FFFFFF'}
                     strokeWidth={isHovered ? 1.4 : isDistrictView ? 0.55 : 0.9}
                     style={{ cursor: 'pointer', transition: 'fill 140ms ease' }}
                     onMouseEnter={(e) => {
                       setHoveredKey(key);
-                      const label = isDistrictView ? `${distName} · ${stName}` : `${stName} (click to drill down)`;
                       updateTooltipPos(e, label);
                       if (isDistrictView && onDistrictHover) {
                         onDistrictHover(distName, stName);
                       }
                     }}
-                    onMouseMove={(e) => {
-                      const label = isDistrictView ? `${distName} · ${stName}` : `${stName} (click to drill down)`;
-                      updateTooltipPos(e, label);
-                    }}
+                    onMouseMove={(e) => updateTooltipPos(e, label)}
+                    onFocus={() => setHoveredKey(key)}
+                    onBlur={() => setHoveredKey(null)}
                     onMouseLeave={() => {
                       setHoveredKey(null);
                       setTooltip((t) => ({ ...t, visible: false }));
@@ -206,11 +229,11 @@ export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistricts
                         onDistrictHover(null, null);
                       }
                     }}
-                    onClick={() => {
-                      if (isDistrictView) {
-                        if (onDistrictClick) onDistrictClick(distName, stName);
-                      } else if (stName) {
-                        loadStateDistricts(stName);
+                    onClick={select}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        select();
                       }
                     }}
                   />

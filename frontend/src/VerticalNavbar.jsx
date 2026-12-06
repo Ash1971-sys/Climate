@@ -48,18 +48,11 @@ export default function VerticalNavbar({
               ClimatePulse India
             </span>
             <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-              20.5937° N, 78.9629° E · ASHMIT RANA
+              By Ashmit Rana
             </span>
           </div>
         </Link>
 
-        <span
-          role="status"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm"
-        >
-          <span className="inline-block w-2 h-2 rounded-full bg-live-green live-glow" aria-hidden="true" />
-          <span>LIVE TELEMETRY</span>
-        </span>
       </div>
 
       {/* Center: Route Navigation + Quick Region Pills */}
@@ -74,6 +67,7 @@ export default function VerticalNavbar({
               <Link
                 key={item.to}
                 to={item.to}
+                aria-current={isActive ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md no-underline transition-colors duration-150 ${
                   isActive
                     ? "bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm"

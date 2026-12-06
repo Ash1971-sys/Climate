@@ -41,5 +41,6 @@ python/__pycache__/
 # Misc
 .env
 .env.*
+.vercel/
 
 # Data and Excel files (handled in backend/.gitignore)

@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const path = require('path');
-const { validateEpwFilename, resolveEpwByDistrict, resolveCsvByDistrict } = require('../middlewares/epwMiddleware');
+const { resolveEpwByDistrict, resolveCsvByDistrict, resolveBinByDistrict } = require('../middlewares/epwMiddleware');
 const epwController = require('../controllers/epwController');
 const windController = require('../controllers/windController');
 const summaryController = require('../controllers/summaryController');
@@ -11,14 +10,6 @@ const groundTempController = require('../controllers/groundTempController');
 const hourlyColormapController = require('../controllers/hourlyColormapController');
 const { getDesignConditions, getClimateTypes } = require('../controllers/designConditionsController');
 const psychrometryController = require('../controllers/psychrometryController');
-
-const { spawn } = require('child_process');
-
-// Middleware to set EPW file path
-const setEpwFilePath = (req, res, next) => {
-    req.epwFilePath = path.join(__dirname, '..', 'epw_files', req.params.filename);
-    next();
-};
 
 // Route to fetch raw EPW file data by district name
 router.get('/district/:district', resolveEpwByDistrict, (req, res) => {
@@ -72,12 +63,12 @@ router.get('/climate-types', getClimateTypes);
 router.post('/psychrometry/save-svg', resolveEpwByDistrict, psychrometryController.savePsychrometrySVG);
 
 // Route to download EPW file by district name
-router.get('/download/district/:district', resolveEpwByDistrict, epwController.downloadEpwFile);
+router.get('/download/district/:district', resolveEpwByDistrict, epwController.downloadWeatherFile);
 
 // Route to download CSV file by district name
-router.get('/download-csv/district/:district', resolveCsvByDistrict, epwController.downloadCsvFile);
+router.get('/download-csv/district/:district', resolveCsvByDistrict, epwController.downloadWeatherFile);
 
 // Route to download BIN file by district name
-router.get('/download-bin/district/:district', resolveEpwByDistrict, epwController.downloadBinFile);
+router.get('/download-bin/district/:district', resolveBinByDistrict, epwController.downloadWeatherFile);
 
 module.exports = router;

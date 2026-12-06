@@ -1,8 +1,5 @@
-const fs = require('fs');
-const path = require('path');
-const { spawn } = require('child_process');
-const os = require('os');
-const axios = require('axios');
+const { getCachedEpwText } = require('../utils/epwCache');
+const { getWetBulbTemperatures } = require('../utils/wetBulb');
 
 // GET /api/epw/temperature-monthwise/:filename - Return monthwise temperature arrays for plotting
 exports.getTemperatureMonthwise = async (req, res) => {
@@ -13,8 +10,7 @@ exports.getTemperatureMonthwise = async (req, res) => {
     }
     let data;
     try {
-        const response = await axios.get(epwDriveUrl);
-        data = response.data;
+        data = await getCachedEpwText(epwDriveUrl);
     } catch (err) {
         console.error('Error downloading EPW file:', err);
         return res.status(404).json({ error: 'EPW file could not be downloaded' });
@@ -27,7 +23,7 @@ exports.getTemperatureMonthwise = async (req, res) => {
     }
 
     const dataLines = lines.slice(8);
-    const dbt = [], dpt = [], wbt = [], rh = [];
+    const dbt = [], dpt = [], rh = [];
 
     console.log('Extracting hourly data...');
     for (const line of dataLines) {
@@ -39,65 +35,10 @@ exports.getTemperatureMonthwise = async (req, res) => {
     }
     console.log(`Extracted ${dbt.length} hours of data`);
 
-    // Get elevation from header
-    let elevation = 0;
-    if (lines[0]) {
-        const header = lines[0].split(',');
-        if (header.length > 9) {
-            elevation = parseFloat(header[9]);
-            if (!isNaN(elevation)) {
-                console.log(`Elevation from EPW file: ${elevation}m`);
-            }
-        }
-    }
-
-    // Calculate wet bulb temperatures using Python script
-    console.log('Starting wet bulb temperature calculations...');
+    let wbt;
     try {
-        const pythonPath = 'python'; // or 'python3'
-        const scriptPath = path.join(__dirname, '..', '..', 'python', 'psychrolib.py');
-
-        // Create temporary files
-        const tempDir = os.tmpdir();
-        const inputFile = path.join(tempDir, 'psychrolib_input.json');
-        const outputFile = path.join(tempDir, 'psychrolib_output.json');
-
-        // Prepare and write input data
-        const inputData = {
-            dryBulb: dbt,
-            relHum: rh.map(h => h / 100), // Convert percentage to decimal
-            elevation: elevation
-        };
-        fs.writeFileSync(inputFile, JSON.stringify(inputData));
-
-        // Spawn Python process
-        const process = spawn(pythonPath, [scriptPath, inputFile, outputFile]);
-
-        // Wait for Python process to complete
-        await new Promise((resolve, reject) => {
-            process.on('close', (code) => {
-                if (code !== 0) {
-                    reject(new Error('Python script failed'));
-                } else {
-                    resolve();
-                }
-            });
-
-            process.stderr.on('data', (data) => {
-                console.error(`Python stderr: ${data}`);
-            });
-        });
-
-        // Read and parse the result
-        const result = JSON.parse(fs.readFileSync(outputFile, 'utf8'));
-        wbt.push(...result.wet_bulb);
-
-        // Clean up temporary files
-        fs.unlinkSync(inputFile);
-        fs.unlinkSync(outputFile);
-
-        console.log('Completed all wet bulb temperature calculations');
-
+        const elevation = Number.parseFloat(lines[0].split(',')[9]);
+        wbt = getWetBulbTemperatures(dbt, rh, elevation);
     } catch (error) {
         console.error('Error calculating wet bulb temperatures:', error);
         return res.status(500).json({ error: 'Failed to calculate wet bulb temperatures' });

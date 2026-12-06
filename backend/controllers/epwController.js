@@ -1,5 +1,6 @@
 const fetch = require('node-fetch');
 const zlib = require('zlib');
+const { pipeline } = require('stream/promises');
 const { getCachedEpwText } = require('../utils/epwCache');
 
 // GET /api/epw/:filename - Return raw EPW file content (cached & gzipped)
@@ -16,6 +17,7 @@ exports.getEpwFile = async (req, res) => {
     }
 
     res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.vary('Accept-Encoding');
     const payload = JSON.stringify({ filename: req.params.filename, data });
     const acceptEncoding = req.headers['accept-encoding'] || '';
     if (acceptEncoding.includes('gzip')) {
@@ -34,71 +36,18 @@ exports.getEpwFile = async (req, res) => {
     res.send(payload);
 };
 
-// Use the generated mapping files for file IDs
-const epwFileIds = require('../file_mappings/epwFileIds.json');
-const csvFileIds = require('../file_mappings/csvFileIds.json');
-const binFileIds = require('../file_mappings/binFileIds.json');
-
-function getDriveDownloadUrl(fileId) {
-  return `https://drive.google.com/uc?export=download&id=${fileId}`;
-}
-
-// Download EPW file for a given district from Google Drive
-exports.downloadEpwFile = async (req, res) => {
-  const district = req.params.district;
-  const fileId = epwFileIds[district];
-  if (!fileId) {
-    return res.status(404).json({ error: 'EPW file not found for this district' });
-  }
-  const downloadUrl = getDriveDownloadUrl(fileId);
-  try {
-    const response = await fetch(downloadUrl);
-    if (!response.ok) throw new Error('Download failed');
-    res.setHeader('Content-Disposition', `attachment; filename="${district}.epw"`);
-    response.body.pipe(res);
-  } catch (err) {
-    res.status(404).json({ error: 'EPW file not found or could not be downloaded' });
-  }
+exports.downloadWeatherFile = async (req, res) => {
+    const { url, filename } = req.weatherDownload;
+    try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+        if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
+            return res.status(404).json({ error: 'Weather file could not be downloaded' });
+        }
+        res.attachment(filename);
+        await pipeline(response.body, res);
+    } catch {
+        if (!res.headersSent && !res.destroyed) {
+            res.status(404).json({ error: 'Weather file could not be downloaded' });
+        }
+    }
 };
-
-// Download CSV file for a given district from Google Drive
-exports.downloadCsvFile = async (req, res) => {
-  const district = req.params.district;
-  const fileId = csvFileIds[district];
-  if (!fileId) {
-    return res.status(404).json({ error: 'CSV file not found for this district' });
-  }
-  const downloadUrl = getDriveDownloadUrl(fileId);
-  try {
-    const response = await fetch(downloadUrl);
-    if (!response.ok) throw new Error('Download failed');
-    res.setHeader('Content-Disposition', `attachment; filename="${district}.csv"`);
-    response.body.pipe(res);
-  } catch (err) {
-    res.status(404).json({ error: 'CSV file not found or could not be downloaded' });
-  }
-};
-
-// Download BIN file for a given district from Google Drive
-exports.downloadBinFile = async (req, res) => {
-  const district = req.params.district;
-  const fileId = binFileIds[district];
-  if (!fileId) {
-    return res.status(404).json({ error: 'BIN file not found for this district' });
-  }
-  const downloadUrl = getDriveDownloadUrl(fileId);
-  try {
-    const response = await fetch(downloadUrl);
-    if (!response.ok) throw new Error('Download failed');
-    res.setHeader('Content-Disposition', `attachment; filename="${district}.bin"`);
-    response.body.pipe(res);
-  } catch (err) {
-    res.status(404).json({ error: 'BIN file not found or could not be downloaded' });
-  }
-};
-
-
-
-
-
-

@@ -7,6 +7,11 @@
     <title>Indian Climate Analysis — Environmental Telemetry & Passive Design</title>
     <meta name="description" content="Interactive platform by Ashmit Rana for Indian district-level climate data visualization, psychrometric bioclimatic analysis, and EPW/BINM/CSV data downloads." />
     <meta name="author" content="Ashmit Rana" />
+    <script>
+      try {
+        document.documentElement.classList.toggle('dark', localStorage.getItem('climatepulse-theme') === 'dark');
+      } catch {}
+    </script>
     <style>
       /* Inline critical shell styles for immediate LCP render before CSS bundle resolves */
       html { background: #F8FAFC; color: #0F172A; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }

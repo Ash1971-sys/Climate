@@ -18,16 +18,41 @@ const defaultParams = {
 export default function BioclimaticChart({ district }) {
   const [params, setParams] = useState(defaultParams);
   const [svg, setSvg] = useState("");
-  const [prevSvg, setPrevSvg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // Fetch SVG whenever params or district changes
   useEffect(() => {
-    if (district) {
-      fetchSVG();
-    }
-    // eslint-disable-next-line
+    if (!district) return undefined;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const baseUrl = import.meta.env.VITE_API_URL ?? '';
+        const response = await fetch(`${baseUrl}/api/epw/psychrometry/save-svg`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...params, district }),
+          signal: controller.signal,
+        });
+        if (!response.ok || !response.headers.get("content-type")?.startsWith("image/svg+xml")) {
+          throw new Error("Unable to generate the psychrometric chart.");
+        }
+        const graphic = await response.blob();
+        if (!controller.signal.aborted) setSvg(URL.createObjectURL(graphic));
+      } catch {
+        if (!controller.signal.aborted) setError("Unable to generate the psychrometric chart. Change a setting to retry.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [params, district]);
+
+  useEffect(() => () => { if (svg) URL.revokeObjectURL(svg); }, [svg]);
 
   const handleChange = (e) => {
     const { name, value, type } = e.target;
@@ -53,22 +78,6 @@ export default function BioclimaticChart({ district }) {
       const newParams = { ...prev, [key]: prev[key] ? 0 : 1 };
       return newParams;
     });
-  };
-
-  const fetchSVG = async (customParams) => {
-    setLoading(true);
-    setPrevSvg(svg); // Save current SVG before loading new one
-    // setSvg(""); // Don't clear svg immediately
-    const body = { ...(customParams || params), district };
-    const baseUrl = import.meta.env.VITE_API_URL ?? '';
-    const response = await fetch(`${baseUrl}/api/epw/psychrometry/save-svg`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const svgText = await response.text();
-    setSvg(svgText);
-    setLoading(false);
   };
 
   const monthOptions = [
@@ -237,14 +246,14 @@ export default function BioclimaticChart({ district }) {
             )}
           </div>
           {/* Chart Area */}
-          <div className="col-12 col-lg-4 ps-0 h-100" style={{ minWidth: 400, zIndex: 1, maxHeight: '100%', padding: 0, margin: 0 }}>
+          <div className="col-12 col-lg-4 ps-0 h-100" style={{ minWidth: 0, zIndex: 1, maxHeight: '100%', padding: 0, margin: 0 }}>
             <div className="h-100" style={{ minHeight: 320, maxHeight: '100%', padding: 0, margin: 0, marginLeft: '12px' }}>
-              {(svg || prevSvg) ? (
+              {error && <p role="alert" className="my-2 text-sm text-rose-700">{error}</p>}
+              {svg ? (
                 <div className="h-100 d-flex align-items-center justify-content-center">
-                  <div className="h-100 d-flex align-items-center justify-content-center"
-                    dangerouslySetInnerHTML={{ __html: loading && prevSvg ? prevSvg : svg }} />
+                  <img src={svg} alt={`Psychrometric chart for ${district}`} className="max-w-full h-auto" />
                 </div>
-              ) : (
+              ) : !error && (
                 <div className="h-100 d-flex align-items-center justify-content-center">
                   <span className="text-secondary" style={{ fontSize: 18 }}>Chart will appear here</span>
                 </div>

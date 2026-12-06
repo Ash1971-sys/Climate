@@ -32,6 +32,7 @@ export default function DistrictStudioDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [telemetry, setTelemetry] = useState(() => (district ? getCachedTelemetry(district) : null));
+  const needsTelemetry = ['2d', '3d', 'summary'].includes(viewMode);
 
   useEffect(() => {
     setViewMode(initialView);
@@ -47,7 +48,7 @@ export default function DistrictStudioDrawer({
   }, [visible, onClose]);
 
   useEffect(() => {
-    if (!visible || !district) return undefined;
+    if (!visible || !district || !needsTelemetry) return undefined;
     let cancelled = false;
 
     const cached = getCachedTelemetry(district);
@@ -79,7 +80,7 @@ export default function DistrictStudioDrawer({
     return () => {
       cancelled = true;
     };
-  }, [visible, district, stateName]);
+  }, [visible, district, stateName, needsTelemetry]);
 
   if (!visible) return null;
 

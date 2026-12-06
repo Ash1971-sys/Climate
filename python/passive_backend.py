@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import psychrolib
 import chart
 import argparse
+import io
 import json
 
 class PassiveDesignConsultant:
@@ -457,47 +458,35 @@ class PassiveDesignConsultant:
         pass
 
 
-# Command-line handler for backend use
+def render_svg(params):
+    dbt = params.get('dbt', [])
+    rh = params.get('rh', [])
+    consultant = PassiveDesignConsultant(dbt=dbt, rh=rh, elevation=params.get('elevation', 0))
+    try:
+        consultant.psychrometric_graph(
+            text=params.get('text', '0 - 0.5 m/s'),
+            comf=params.get('comf', 1),
+            epw=params.get('epw', 1),
+            evap=params.get('evap', 1),
+            thm=params.get('thm', 1),
+            sun=params.get('sun', 1),
+            custom_dbt=dbt,
+            custom_rh=rh,
+            evap_efficiency=params.get('evap_efficiency', 80),
+        )
+        with io.StringIO() as buffer:
+            consultant.fig.savefig(buffer, format='svg')
+            return buffer.getvalue()
+    finally:
+        plt.close(consultant.fig)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument('--input', type=str, help='Path to input JSON file')
-    args, unknown = parser.parse_known_args()
-
+    parser.add_argument('--input', help='Path to input JSON file')
+    args, _ = parser.parse_known_args()
+    params = {}
     if args.input:
-        with open(args.input, 'r', encoding='utf-8') as f:
-            params = json.load(f)
-        dbt = params['dbt']
-        rh = params['rh']
-        elevation = params['elevation']
-        text = params.get('text', "0 - 0.5 m/s")
-        comf = params.get('comf', 1)
-        epw = params.get('epw', 1)
-        evap = params.get('evap', 1)
-        thm = params.get('thm', 1)
-        sun = params.get('sun', 1)
-        evap_efficiency = params.get('evap_efficiency', 80)
-    else:
-        # fallback to old argument parsing if needed
-        dbt = rh = []
-        elevation = 0
-        text = "0 - 0.5 m/s"
-        comf = epw = evap = thm = sun = 1
-        evap_efficiency = 80
-
-    consultant = PassiveDesignConsultant(dbt=dbt, rh=rh, elevation=elevation)
-    consultant.psychrometric_graph(
-        text=text,
-        comf=comf,
-        epw=epw,
-        evap=evap,
-        thm=thm,
-        sun=sun,
-        custom_dbt=dbt,
-        custom_rh=rh,
-        evap_efficiency=evap_efficiency
-    )
-    import io
-    buf = io.StringIO()
-    plt.savefig(buf, format='svg')
-    buf.seek(0)
-    print(buf.read())
+        with open(args.input, encoding='utf-8') as file:
+            params = json.load(file)
+    print(render_svg(params))

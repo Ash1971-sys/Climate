@@ -1,8 +1,5 @@
-const fs = require('fs');
-const path = require('path');
-const { spawn } = require('child_process'); // Added for spawning Python process
-const os = require('os'); // Added for temporary file paths
-const axios = require('axios');
+const { getCachedEpwText } = require('../utils/epwCache');
+const { getWetBulbTemperatures } = require('../utils/wetBulb');
 
 exports.getHourlyColormap = async (req, res) => {
   const epwDriveUrl = req.epwDriveUrl;
@@ -11,8 +8,7 @@ exports.getHourlyColormap = async (req, res) => {
   }
   let data;
   try {
-    const response = await axios.get(epwDriveUrl);
-    data = response.data;
+    data = await getCachedEpwText(epwDriveUrl);
   } catch (err) {
     return res.status(404).json({ error: 'EPW file could not be downloaded' });
   }
@@ -32,56 +28,13 @@ exports.getHourlyColormap = async (req, res) => {
     rh.push(parseFloat(cols[8]));    // Relative humidity (%)
   }
 
-  // Get elevation from header (needed for psychrolib.py)
-  let elevation = 0;
-  if (lines[0]) {
-    const header = lines[0].split(',');
-    if (header.length > 9) {
-      elevation = parseFloat(header[9]);
-    }
-  }
-
-  // Calculate wet bulb temperatures using Python script (similar to temperatureController.js)
-  const wbt = [];
+  let wbt;
   try {
-    const pythonPath = 'python'; // or 'python3'
-    const scriptPath = path.join(__dirname, '..', '..', 'python', 'psychrolib.py');
-
-    const tempDir = os.tmpdir();
-    const inputFile = path.join(tempDir, 'psychrolib_input.json');
-    const outputFile = path.join(tempDir, 'psychrolib_output.json');
-
-    const inputData = {
-      dryBulb: dbt,
-      relHum: rh.map(h => h / 100), // Convert percentage to decimal
-      elevation: elevation
-    };
-    fs.writeFileSync(inputFile, JSON.stringify(inputData));
-
-    const process = spawn(pythonPath, [scriptPath, inputFile, outputFile]);
-
-    await new Promise((resolve, reject) => {
-      process.on('close', (code) => {
-        if (code !== 0) {
-          reject(new Error('Python script failed'));
-        } else {
-          resolve();
-        }
-      });
-      process.stderr.on('data', (data) => {
-        console.error(`Python stderr: ${data}`);
-      });
-    });
-
-    const result = JSON.parse(fs.readFileSync(outputFile, 'utf8'));
-    wbt.push(...result.wet_bulb);
-
-    fs.unlinkSync(inputFile);
-    fs.unlinkSync(outputFile);
-
+      const elevation = Number.parseFloat(lines[0].split(',')[9]);
+      wbt = getWetBulbTemperatures(dbt, rh, elevation);
   } catch (error) {
-    console.error('Error calculating wet bulb temperatures:', error);
-    return res.status(500).json({ error: 'Failed to calculate wet bulb temperatures' });
+      console.error('Error calculating wet bulb temperatures:', error);
+      return res.status(500).json({ error: 'Failed to calculate wet bulb temperatures' });
   }
 
   // Build 24x365 arrays for all types

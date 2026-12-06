@@ -22,6 +22,12 @@ const PATHS = {
   download: (
     <path d="M12 3v12m0 0-4-4m4 4 4-4M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   ),
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6" stroke="currentColor" strokeWidth="1.8" />
+      <path d="m15 15 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  ),
   light_mode: (
     <>
       <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
