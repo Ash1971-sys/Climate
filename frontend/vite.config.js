@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { compression } from 'vite-plugin-compression2';
@@ -18,6 +19,10 @@ export default defineConfig({
     }),
   ],
   server: {
+    fs: {
+      allow: [fileURLToPath(new URL('.', import.meta.url))],
+      deny: ['.env', '.env.*', '*.{env,crt,pem}', '**/.git/**'],
+    },
     proxy: {
       '/api': 'http://localhost:3000',
     },

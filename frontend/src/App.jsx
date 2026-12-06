@@ -5,6 +5,7 @@ import VerticalNavbar from './VerticalNavbar';
 import { ThemeProvider } from './ThemeContext';
 import Icon from './components/Icon';
 import DistrictSearch from './components/DistrictSearch';
+import Nimbus from './components/Nimbus';
 
 const DistrictStudioDrawer = lazy(() => import('./components/DistrictStudioDrawer'));
 const HowToUse = lazy(() => import('./HowToUse'));
@@ -104,7 +105,7 @@ function DesignConditionTable({ title, rows }) {
   );
 }
 
-function DashboardShell() {
+function DashboardShell({ onNimbusDistrictChange }) {
   const [activeRegionLabel, setActiveRegionLabel] = useState('All India');
   const [pinnedDistrict, setPinnedDistrict] = useState(null);
   const [hoveredDistrict, setHoveredDistrict] = useState(null);
@@ -123,6 +124,12 @@ function DashboardShell() {
   const degreeDays = activeConditions?.data?.degreeDays;
   const loadingConditions = activeKey && !activeConditions;
   const isHovering = Boolean(hoveredDistrict);
+  const nimbusName = studio?.district ?? pinnedDistrict?.district;
+  const nimbusState = studio?.stateName || pinnedDistrict?.state;
+
+  useEffect(() => {
+    onNimbusDistrictChange(nimbusName ? { district: nimbusName, state: nimbusState } : null);
+  }, [nimbusName, nimbusState, onNimbusDistrictChange]);
 
   useEffect(() => {
     if (!activeKey) return undefined;
@@ -328,12 +335,13 @@ function PageFallback() {
 }
 
 function App() {
+  const [nimbusDistrict, setNimbusDistrict] = useState(null);
   return (
     <ThemeProvider>
       <Router>
         <div className="min-h-screen w-full max-w-[1440px] mx-auto px-4 sm:px-page-margin py-5 flex flex-col gap-gutter-lg">
           <Routes>
-            <Route path="/" element={<DashboardShell />} />
+            <Route path="/" element={<DashboardShell onNimbusDistrictChange={setNimbusDistrict} />} />
             <Route
               path="/how-to-use"
               element={
@@ -358,6 +366,7 @@ function App() {
             />
           </Routes>
         </div>
+        <Nimbus district={nimbusDistrict} />
       </Router>
     </ThemeProvider>
   );

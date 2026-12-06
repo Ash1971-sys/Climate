@@ -37,10 +37,18 @@ __pycache__/
 *.pyd
 python/*.pyc
 python/__pycache__/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
 
 # Misc
 .env
 .env.*
+*.env
+!/.env.example
 .vercel/
 
 # Data and Excel files (handled in backend/.gitignore)

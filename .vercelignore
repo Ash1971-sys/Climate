@@ -16,4 +16,7 @@ Poster.pdf
 Poster.pptx
 **/.env
 **/.env.*
+**/*.env
+**/.cache/
+**/.pytest_cache/
 **/__pycache__/

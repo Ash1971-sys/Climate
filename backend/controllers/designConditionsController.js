@@ -77,8 +77,8 @@ function ensureWorkbookLoaded() {
                     }
                 },
                 degreeDays: {
-                    CDD: match['Degree Days'] || null,
-                    HDD: match['__EMPTY_17'] || null
+                    CDD: match['Degree Days'] ?? null,
+                    HDD: match['__EMPTY_17'] ?? null
                 }
             });
         }
@@ -86,6 +86,12 @@ function ensureWorkbookLoaded() {
 
     cachedConditionsMap = condMap;
     cachedClimateTypes = climateMap;
+}
+
+function lookupDistrictDesign(district, state) {
+    ensureWorkbookLoaded();
+    const key = `${district.trim().toLowerCase()}|${state.trim().toLowerCase()}`;
+    return { design: cachedConditionsMap.get(key) ?? null, climateClass: cachedClimateTypes[key] ?? null };
 }
 
 const getDesignConditions = (req, res) => {
@@ -98,9 +104,7 @@ const getDesignConditions = (req, res) => {
             });
         }
 
-        ensureWorkbookLoaded();
-        const key = `${district.trim().toLowerCase()}|${state.trim().toLowerCase()}`;
-        const responseData = cachedConditionsMap.get(key);
+        const { design: responseData } = lookupDistrictDesign(district, state);
 
         if (!responseData) {
             return res.status(404).json({
@@ -133,5 +137,6 @@ const getClimateTypes = (req, res) => {
 
 module.exports = {
     getDesignConditions,
-    getClimateTypes
+    getClimateTypes,
+    lookupDistrictDesign
 };

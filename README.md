@@ -174,6 +174,14 @@ This launches the standalone PyQt5 bioclimatic analysis desktop interface.
 
 ---
 
+## Nimbus climate assistant
+
+Copy `.env.example` to `.env` at the repository root and set `GROQ_API_KEY`. Keep that file local. For Vercel, set the same variable in the project's server-side environment settings. The default Groq model is `openai/gpt-oss-20b`.
+
+Run `npm --prefix backend run nimbus:check` for a live model check. The backend also checks Groq at startup and exposes the diagnostic at `GET /api/nimbus/health`.
+
+Open the cloud in the bottom-right of the dashboard. Nimbus uses the selected district's design conditions, typical-year EPW data, and project notes to answer questions and link its sources. `POST /api/nimbus/chat` accepts `query`, `selected_district` (a district name or an object with `district` and `state`), and `chat_history` (a list of `role` and `content` pairs).
+
 ## 📡 API Overview
 
 The Node.js/Express backend provides REST endpoints for district climate analytics:

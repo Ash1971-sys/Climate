@@ -6,7 +6,7 @@ function normalizeDistrict(district) {
     return district.replace(/\s+|_/g, '').toLowerCase();
 }
 
-function districtResolver(fileIds, format) {
+function districtFileLookup(fileIds) {
     const lowerCaseNames = new Map();
     const normalizedNames = new Map();
     for (const name of Object.keys(fileIds)) {
@@ -16,14 +16,22 @@ function districtResolver(fileIds, format) {
         if (!normalizedNames.has(normalized)) normalizedNames.set(normalized, name);
     }
 
-    return (req, res, next) => {
-        const district = req.params.district || req.body?.district;
+    return (district) => {
         const name = typeof district === 'string' && (Object.hasOwn(fileIds, district)
             ? district
             : lowerCaseNames.get(district.toLowerCase()) || normalizedNames.get(normalizeDistrict(district)));
-        if (!name) return res.status(404).json({ error: `No ${format} file found for district: ${district}` });
+        if (!name) return null;
+        return { name, url: `https://drive.google.com/uc?export=download&id=${fileIds[name]}` };
+    };
+}
 
-        const url = `https://drive.google.com/uc?export=download&id=${fileIds[name]}`;
+function districtResolver(lookup, format) {
+    return (req, res, next) => {
+        const district = req.params.district || req.body?.district;
+        const file = lookup(district);
+        if (!file) return res.status(404).json({ error: `No ${format} file found for district: ${district}` });
+
+        const { name, url } = file;
         req.weatherDownload = { url, filename: `${district}.${format.toLowerCase()}` };
         if (format === 'EPW') {
             req.epwDriveUrl = url;
@@ -33,8 +41,11 @@ function districtResolver(fileIds, format) {
     };
 }
 
+const findEpwFile = districtFileLookup(epwFileIds);
+
 module.exports = {
-    resolveEpwByDistrict: districtResolver(epwFileIds, 'EPW'),
-    resolveCsvByDistrict: districtResolver(csvFileIds, 'CSV'),
-    resolveBinByDistrict: districtResolver(binFileIds, 'BIN'),
+    findEpwFile,
+    resolveEpwByDistrict: districtResolver(findEpwFile, 'EPW'),
+    resolveCsvByDistrict: districtResolver(districtFileLookup(csvFileIds), 'CSV'),
+    resolveBinByDistrict: districtResolver(districtFileLookup(binFileIds), 'BIN'),
 };

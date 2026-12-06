@@ -5,7 +5,7 @@
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/climate.js": {
-      "includeFiles": "backend/*.xlsx"
+      "includeFiles": "{backend/*.xlsx,frontend/public/districts-index.json}"
     },
     "api/psychrometry.py": {
       "includeFiles": "{python/**/*.py,python/*.json,backend/file_mappings/epwFileIds.json}",
@@ -13,6 +13,7 @@
     }
   },
   "rewrites": [
+    { "source": "/api/nimbus/:action(health|chat)", "destination": "/api/climate?nimbusAction=:action" },
     { "source": "/api/epw/psychrometry/save-svg", "destination": "/api/psychrometry" },
     { "source": "/api/epw/:path*", "destination": "/api/climate?epwPath=:path*" },
     { "source": "/about", "destination": "/index.html" },
