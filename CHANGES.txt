@@ -1,0 +1,71 @@
+Indian Climate Analysis - Changes & Process Log
+Maintained by: Ashmit Rana
+Repository: https://github.com/Ash1971-sys/Climate.git
+
+========================================================================
+1. SUMMARY OF CHANGES DONE
+========================================================================
+
+A. Attribution & Organization Cleanup
+- Kept Ashmit Rana as the sole creator/developer across all project files.
+- Updated frontend/src/About.jsx to remove external organization credits,
+  third-party author citations, and external logo images; replaced the
+  fourth tab with "Climate Zones & Data" and updated the repository link.
+- Deleted unused logo assets (frontend/public/ashrae.png,
+  frontend/public/colbe.png, frontend/public/ishrae.png) and the stale
+  duplicate file frontend/IndiaMap.jsx.
+- Updated frontend/src/App.jsx and
+  backend/controllers/designConditionsController.js to remove the external
+  publication button and stop returning/displaying the source field.
+- Updated README.md and python/Passive_Design_Consultant.py to remove
+  third-party names, bibliographies, and organization references.
+
+B. Map Sizing & Hover Fix
+- Reduced the district map size in frontend/src/IndiaMap.jsx from fixed
+  900x580 to a responsive viewBox (620x460, capped at 540x430) and placed
+  the Climate Zones legend cleanly inside the map card.
+- Updated frontend/src/IndiaMapMobile.jsx to scale down to 360x330 max
+  dimensions and fixed the API base URL fallback.
+- Fixed the mouseout handler in both map components to normalize district
+  and state names with .toLowerCase() so district colors restore properly.
+- Stored D3 click/hover callbacks in refs so hovering across districts
+  updates smoothly without rebuilding the entire SVG.
+
+C. UI & UX Smoothness Improvements
+- Updated frontend/src/index.css to replace default boilerplate layout
+  styles with a clean light canvas, smooth animations (fade-in-up, modal
+  backdrop/panel transitions), and hover-lift cards.
+- Updated frontend/src/VerticalNavbar.jsx and
+  frontend/src/VerticalNavbar.css with active-route highlighting and
+  smoother tooltips/mobile drawer transitions.
+- Updated frontend/src/App.jsx with a responsive two-column grid layout,
+  AbortController cancellation for rapid district hovers, immediate modal
+  loading states, and Escape-key modal dismissal.
+- Aligned frontend/src/HowToUse.jsx with the updated page layout and styles.
+
+========================================================================
+2. PROCESS & LOCAL RUN STEPS
+========================================================================
+
+1. Git Remote & Initial Upload
+   - Committed local README.md updates and added remote "climate"
+     pointing to https://github.com/Ash1971-sys/Climate.git.
+   - Pushed branch "main" to "climate".
+
+2. Local Environment Setup
+   - Installed backend dependencies: npm --prefix backend install
+   - Installed frontend dependencies: npm --prefix frontend install
+   - Created gitignored frontend/.env.local with VITE_API_URL= so frontend
+     /api requests proxy cleanly to http://localhost:3000 via
+     frontend/vite.config.js.
+
+3. Running & Verification
+   - Started backend Express server on http://localhost:3000 (node app.js).
+   - Started frontend Vite dev server on http://localhost:5173 (npm run dev).
+   - Verified ESLint (npm --prefix frontend run lint) with 0 errors.
+   - Verified production bundle (npm --prefix frontend run build).
+   - Verified HTTP 200 responses on http://localhost:5173/,
+     /api/epw/climate-types, and /api/epw/design-conditions/jaipur/rajasthan.
+
+4. Pushing Updates
+   - Staged, committed, and pushed all updates to climate/main.
