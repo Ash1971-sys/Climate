@@ -2,175 +2,138 @@ import React, { useState } from 'react';
 
 export default function About() {
   const [activeTab, setActiveTab] = useState('overview');
-  
-  // Increase left offset for better centering
-  const leftOffset = typeof window !== 'undefined' && window.innerWidth >= 992 ? 180 : 0;
-  
+
   const features = [
     {
-      icon: "🌍",
-      title: "Comprehensive Coverage",
-      description: "All India coverage spanning over 700+ districts with verified meteorological and climate metrics."
+      icon: '🌍',
+      title: 'Comprehensive Coverage',
+      description: 'All-India coverage spanning 700+ districts with curated hourly meteorological and climate metrics.'
     },
     {
-      icon: "📊",
-      title: "Visual Analytics",
-      description: "Interactive climate summaries featuring violin plots, radiation charts, wind profiles, and hourly heatmaps."
+      icon: '📊',
+      title: 'Visual Analytics',
+      description: 'Interactive climate summaries featuring violin plots, radiation charts, wind profiles, and hourly heatmaps.'
     },
     {
-      icon: "🏗️",
-      title: "Climate Classification",
-      description: "Built-in climate zone classification aligned with contemporary building thermal performance criteria."
+      icon: '🏗️',
+      title: 'Climate Classification',
+      description: 'District-level climate zone classification tailored for passive, climate-responsive building design.'
     },
     {
-      icon: "🌡️",
-      title: "Psychrometric Analysis",
-      description: "Interactive bioclimatic psychrometric charts with passive cooling and heating design strategy overlays."
+      icon: '🌡️',
+      title: 'Psychrometric Analysis',
+      description: 'Interactive bioclimatic psychrometric charts with passive cooling and heating strategy overlays.'
     }
   ];
 
-  const sources = [
-    {
-      name: "ISHRAE",
-      url: "https://www.ishrae.in/",
-      logo: "/ishrae.png",
-      description: "Indian Society of Heating, Refrigerating and Air Conditioning Engineers"
-    },
-    {
-      name: "ASHRAE",
-      url: "https://www.ashrae.org/",
-      logo: "/ashrae.png",
-      description: "American Society of Heating, Refrigerating and Air-Conditioning Engineers"
-    },
-    {
-      name: "COLBE",
-      url: "https://colbe.bath.ac.uk/",
-      logo: "/colbe.png",
-      description: "Climate and Outdoor Laboratory for Building Engineering"
-    }
+  const climateZones = [
+    { name: 'Hot-dry', color: '#ef4444', summary: 'High daytime temperatures, low relative humidity, and large diurnal swings.' },
+    { name: 'Hot-humid', color: '#991b1b', summary: 'Warm temperatures combined with persistently high humidity throughout the year.' },
+    { name: 'Composite-dry', color: '#eab308', summary: 'Pronounced seasonal contrast with hot dry summers, monsoon rains, and cool winters.' },
+    { name: 'Composite-humid', color: '#f97316', summary: 'Seasonal extremes with extended humid periods alongside warm summers.' },
+    { name: 'Temperate', color: '#06b6d4', summary: 'Moderate temperatures year-round with mild seasonal variation.' },
+    { name: 'Cold', color: '#1d4ed8', summary: 'Cool to cold alpine and high-altitude conditions requiring passive solar heating.' }
   ];
 
   return (
-    <div className="container py-4" style={{ marginLeft: leftOffset }}>
-      <div className="mx-auto" style={{maxWidth: 1000}}>
+    <div className="page-shell fade-in-up">
+      <div className="mx-auto" style={{ maxWidth: 1020 }}>
         {/* Hero Section */}
-        <div className="text-center mb-5">
-          <h1 className="display-5 fw-bold text-primary mb-3">
+        <div className="text-center mb-4 pb-2">
+          <span className="badge rounded-pill bg-primary-subtle text-primary px-3 py-2 mb-3 fw-semibold">
+            By Ashmit Rana
+          </span>
+          <h1 className="display-6 fw-bold text-slate-900 mb-3" style={{ letterSpacing: '-0.02em' }}>
             About Indian Climate Analysis
           </h1>
-          <div className="lead text-muted mb-4" style={{fontSize: 18, lineHeight: 1.6}}>
-            Empowering architects, building energy consultants, environmental researchers, and policymakers with 
-            <span className="fw-semibold text-primary"> accurate, high-resolution climatic intelligence</span> for climate-responsive and sustainable building design.
-          </div>
-          <div className="bg-light rounded-3 p-3 d-inline-block shadow-sm">
-            <span className="badge bg-primary me-2">Independent Project</span>
-            <span className="badge bg-success me-2">All-India Coverage</span>
-            <span className="badge bg-info me-2">Verified Climate Data</span>
-            <span className="badge bg-dark">Open Source</span>
+          <p className="lead text-secondary mx-auto mb-4" style={{ fontSize: 17, lineHeight: 1.65, maxWidth: 740 }}>
+            Empowering architects, building energy consultants, and researchers with{' '}
+            <span className="fw-semibold text-primary">accurate, high-resolution climatic intelligence</span>{' '}
+            for climate-responsive and sustainable building design.
+          </p>
+          <div className="d-inline-flex flex-wrap justify-content-center gap-2 bg-white border rounded-pill px-3 py-2 shadow-sm">
+            <span className="badge rounded-pill bg-primary">Independent Project</span>
+            <span className="badge rounded-pill bg-success">700+ Districts</span>
+            <span className="badge rounded-pill bg-info text-dark">EPW · BINM · CSV</span>
+            <span className="badge rounded-pill bg-dark">Open Source</span>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <ul className="nav nav-pills nav-fill mb-4" id="aboutTabs" role="tablist">
-          <li className="nav-item" role="presentation">
-            <button 
-              className={`nav-link ${activeTab === 'overview' ? 'active' : ''}`}
-              onClick={() => setActiveTab('overview')}
-              type="button"
-            >
-              <i className="bi bi-info-circle me-2"></i>Overview
-            </button>
-          </li>
-          <li className="nav-item" role="presentation">
-            <button 
-              className={`nav-link ${activeTab === 'features' ? 'active' : ''}`}
-              onClick={() => setActiveTab('features')}
-              type="button"
-            >
-              <i className="bi bi-star me-2"></i>Features
-            </button>
-          </li>
-          <li className="nav-item" role="presentation">
-            <button 
-              className={`nav-link ${activeTab === 'developer' ? 'active' : ''}`}
-              onClick={() => setActiveTab('developer')}
-              type="button"
-            >
-              <i className="bi bi-person-badge me-2"></i>Developer
-            </button>
-          </li>
-          <li className="nav-item" role="presentation">
-            <button 
-              className={`nav-link ${activeTab === 'sources' ? 'active' : ''}`}
-              onClick={() => setActiveTab('sources')}
-              type="button"
-            >
-              <i className="bi bi-link-45deg me-2"></i>Data Sources & References
-            </button>
-          </li>
+        <ul className="nav nav-pills nav-fill gap-2 bg-white p-2 rounded-4 border shadow-sm mb-4" id="aboutTabs" role="tablist">
+          {[
+            { id: 'overview', label: 'Overview' },
+            { id: 'features', label: 'Features' },
+            { id: 'developer', label: 'Creator' },
+            { id: 'methodology', label: 'Climate Zones & Data' }
+          ].map(tab => (
+            <li key={tab.id} className="nav-item" role="presentation">
+              <button
+                className={`nav-link rounded-3 fw-semibold ${activeTab === tab.id ? 'active' : 'text-secondary'}`}
+                onClick={() => setActiveTab(tab.id)}
+                type="button"
+                style={{ transition: 'all 0.2s ease' }}
+              >
+                {tab.label}
+              </button>
+            </li>
+          ))}
         </ul>
 
         {/* Tab Content */}
         <div className="tab-content" id="aboutTabContent">
-          
-          {/* Overview Tab */}
-          <div className={`tab-pane fade ${activeTab === 'overview' ? 'show active' : ''}`}>
-            <div className="row g-4">
+          {activeTab === 'overview' && (
+            <div className="row g-4 fade-in-up">
               <div className="col-lg-8">
-                <div className="card h-100 border-0 shadow-sm">
+                <div className="card h-100 border-0 shadow-sm rounded-4">
                   <div className="card-body p-4">
-                    <h3 className="card-title text-primary mb-3">
-                      <i className="bi bi-lightbulb me-2"></i>Project Mission
-                    </h3>
-                    <p className="card-text text-secondary" style={{fontSize: 16, lineHeight: 1.8}}>
-                      The <strong>Indian Climate Analysis Platform</strong> was conceived and developed as an independent,
-                      end-to-end data platform bridging the gap between raw meteorological datasets and practical application
-                      in passive, energy-efficient architecture across India.
+                    <h3 className="h4 fw-bold text-primary mb-3">Project Mission</h3>
+                    <p className="text-secondary" style={{ fontSize: 15.5, lineHeight: 1.8 }}>
+                      The <strong>Indian Climate Analysis Platform</strong> was conceived and engineered by{' '}
+                      <strong>Ashmit Rana</strong> as an end-to-end geospatial and bioclimatic platform bridging raw
+                      meteorological datasets and practical passive building design across India.
                     </p>
-                    <p className="card-text text-secondary" style={{fontSize: 16, lineHeight: 1.8}}>
-                      By centralizing verified weather files, interactive geospatial visualizations, and advanced bioclimatic
-                      algorithms, this platform provides practitioners and enthusiasts with immediate access to district-level
-                      climate classifications, comfort zone overlays, and multi-format data exports (EPW, BINM, CSV).
+                    <p className="text-secondary mb-0" style={{ fontSize: 15.5, lineHeight: 1.8 }}>
+                      By combining district-level climate maps, monthly distribution analytics, 8,760-hour heatmaps,
+                      psychrometric comfort overlays, and multi-format weather exports (EPW, BINM, CSV), the platform
+                      makes complex climatic insights immediate and actionable.
                     </p>
                   </div>
                 </div>
               </div>
               <div className="col-lg-4">
-                <div className="card border-0 shadow-sm h-100">
-                  <div className="card-body p-4">
-                    <h4 className="card-title text-primary mb-3">
-                      <i className="bi bi-graph-up me-2"></i>Key Metrics
-                    </h4>
+                <div className="card border-0 shadow-sm rounded-4 h-100">
+                  <div className="card-body p-4 d-flex flex-column justify-content-between">
+                    <h4 className="h5 fw-bold text-primary mb-3">Key Metrics</h4>
                     <div className="d-flex flex-column gap-3">
-                      <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                        <div className="h3 text-primary mb-1">700+</div>
+                      <div className="text-center p-3 bg-primary bg-opacity-10 rounded-3">
+                        <div className="h3 fw-bold text-primary mb-0">700+</div>
                         <div className="text-muted small">Districts Mapped</div>
                       </div>
-                      <div className="text-center p-3 bg-success bg-opacity-10 rounded">
-                        <div className="h3 text-success mb-1">3 Formats</div>
+                      <div className="text-center p-3 bg-success bg-opacity-10 rounded-3">
+                        <div className="h3 fw-bold text-success mb-0">3 Formats</div>
                         <div className="text-muted small">EPW · BINM · CSV</div>
                       </div>
-                      <div className="text-center p-3 bg-info bg-opacity-10 rounded">
-                        <div className="h3 text-info mb-1">Interactive</div>
-                        <div className="text-muted small">Psychrometric Engine</div>
+                      <div className="text-center p-3 bg-info bg-opacity-10 rounded-3">
+                        <div className="h3 fw-bold text-info mb-0">8,760 hrs</div>
+                        <div className="text-muted small">Psychrometric & Hourly Analytics</div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Features Tab */}
-          <div className={`tab-pane fade ${activeTab === 'features' ? 'show active' : ''}`}>
-            <div className="row g-4">
+          {activeTab === 'features' && (
+            <div className="row g-4 fade-in-up">
               {features.map((feature, index) => (
                 <div key={index} className="col-md-6 col-lg-3">
-                  <div className="card h-100 border-0 shadow-sm hover-lift">
+                  <div className="card h-100 border-0 shadow-sm rounded-4 hover-lift">
                     <div className="card-body p-4 text-center">
                       <div className="display-6 mb-3">{feature.icon}</div>
-                      <h5 className="card-title text-primary mb-3">{feature.title}</h5>
-                      <p className="card-text text-muted" style={{fontSize: 14, lineHeight: 1.6}}>
+                      <h5 className="card-title fw-bold text-primary mb-2">{feature.title}</h5>
+                      <p className="card-text text-muted mb-0" style={{ fontSize: 14, lineHeight: 1.65 }}>
                         {feature.description}
                       </p>
                     </div>
@@ -178,59 +141,55 @@ export default function About() {
                 </div>
               ))}
             </div>
-          </div>
+          )}
 
-          {/* Developer Tab */}
-          <div className={`tab-pane fade ${activeTab === 'developer' ? 'show active' : ''}`}>
-            <div className="row justify-content-center">
+          {activeTab === 'developer' && (
+            <div className="row justify-content-center fade-in-up">
               <div className="col-lg-8">
-                <div className="card border-0 shadow-sm hover-lift">
+                <div className="card border-0 shadow-sm rounded-4 hover-lift">
                   <div className="card-body p-4 p-md-5">
                     <div className="row align-items-center">
                       <div className="col-md-4 text-center mb-4 mb-md-0">
-                        <div 
+                        <div
                           className="rounded-circle shadow mx-auto d-flex align-items-center justify-content-center"
                           style={{
-                            width: '130px',
-                            height: '130px',
+                            width: 124,
+                            height: 124,
                             background: 'linear-gradient(135deg, #1e40af, #3b82f6)',
                             color: '#ffffff',
-                            fontSize: '44px',
-                            fontWeight: '700',
+                            fontSize: 42,
+                            fontWeight: 700,
                             letterSpacing: '1px',
                             border: '4px solid #fff',
-                            boxShadow: '0 4px 14px rgba(37,99,235,0.3)'
+                            boxShadow: '0 6px 20px rgba(37,99,235,0.28)'
                           }}
                         >
                           AR
                         </div>
                         <h4 className="fw-bold text-primary mt-3 mb-1">Ashmit Rana</h4>
-                        <div className="badge bg-primary-subtle text-primary mb-2">Creator & Lead Developer</div>
+                        <div className="badge bg-primary-subtle text-primary">Creator & Developer</div>
                       </div>
                       <div className="col-md-8">
                         <h5 className="text-dark fw-semibold mb-3">About the Creator</h5>
-                        <p className="text-secondary" style={{fontSize: 15, lineHeight: 1.7}}>
-                          Independent full-stack developer and climate data enthusiast who conceptualized, architected, 
-                          and engineered the <strong>Indian Climate Analysis</strong> platform from the ground up.
+                        <p className="text-secondary" style={{ fontSize: 15, lineHeight: 1.75 }}>
+                          <strong>Ashmit Rana</strong> conceptualized, architected, and engineered the{' '}
+                          <strong>Indian Climate Analysis</strong> platform as a standalone full-stack system.
                         </p>
-                        <p className="text-secondary" style={{fontSize: 15, lineHeight: 1.7}}>
-                          Passionate about software systems that solve tangible environmental problems, combining full-stack web technologies 
-                          (React, Vite, Node.js, Express) with data science engines (Python, D3.js, Plotly) to make complex scientific data intuitive and accessible.
+                        <p className="text-secondary" style={{ fontSize: 15, lineHeight: 1.75 }}>
+                          Built with React, Vite, D3.js, Plotly, Node.js, Express, and a Python psychrometric engine
+                          to make district-level climate intelligence fast, visual, and accessible.
                         </p>
                         <div className="d-flex flex-wrap gap-2 pt-2">
-                          <a 
-                            href="mailto:ashmitrana71@gmail.com" 
-                            className="btn btn-sm btn-outline-primary"
-                          >
-                            <i className="bi bi-envelope me-1"></i> ashmitrana71@gmail.com
+                          <a href="mailto:ashmitrana71@gmail.com" className="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            ashmitrana71@gmail.com
                           </a>
-                          <a 
-                            href="https://github.com/Ash1971-sys/Indian_Climate_Analysis" 
-                            target="_blank" 
+                          <a
+                            href="https://github.com/Ash1971-sys/Climate"
+                            target="_blank"
                             rel="noopener noreferrer"
-                            className="btn btn-sm btn-outline-dark"
+                            className="btn btn-sm btn-outline-dark rounded-pill px-3"
                           >
-                            <i className="bi bi-github me-1"></i> GitHub Repository
+                            GitHub Repository
                           </a>
                         </div>
                       </div>
@@ -239,106 +198,45 @@ export default function About() {
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
-          {/* Sources Tab */}
-          <div className={`tab-pane fade ${activeTab === 'sources' ? 'show active' : ''}`}>
-            {/* Research Reference Section */}
-            <div className="mb-4">
-              <h5 className="text-success mb-2">
-                <i className="bi bi-journal-text me-2"></i>Research Reference & Methodology
-              </h5>
-              <p className="text-muted mb-2">
-                The climate zone classification criteria and building thermal performance benchmarks implemented in this platform reference published scientific literature:
-              </p>
-              <div className="bg-light rounded p-3 border-start border-4 border-primary">
-                <small className="text-muted">
-                  <strong>R. Gupta, J. Mathur, and V. Garg</strong>, "A criteria-based climate classification approach 
-                  considering clustering and building thermal performance: Case of India", 
-                  <em>Build. Environ.</em>, vol. 270, no. December 2024, p. 112512, 2025.
-                </small>
-                <br/>
-                <a 
-                  href="https://doi.org/10.1016/j.buildenv.2024.112512" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="btn btn-sm btn-outline-primary mt-2"
-                >
-                  <i className="bi bi-box-arrow-up-right me-1"></i>View Publication
-                </a>
-              </div>
-            </div>
-
-            {/* Data Sources List */}
-            <h5 className="text-primary mb-3">
-              <i className="bi bi-database me-2"></i>Meteorological & Climate Data Sources
-            </h5>
-            <div className="row g-4">
-              {sources.map((source, index) => (
-                <div key={index} className="col-md-4">
-                  <div className="card h-100 border-0 shadow-sm hover-lift">
-                    <div className="card-body p-4 text-center">
-                      <a 
-                        href={source.url} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-decoration-none"
-                      >
-                        <img 
-                          src={source.logo} 
-                          alt={`${source.name} Logo`} 
-                          className="img-fluid rounded bg-light p-3 border mb-3" 
-                          style={{height: 80, objectFit: 'contain', transition: 'transform 0.2s'}}
-                          onMouseOver={(e) => e.target.style.transform = 'scale(1.05)'}
-                          onMouseOut={(e) => e.target.style.transform = 'scale(1)'}
-                        />
-                      </a>
-                      <h5 className="card-title text-primary mb-2">{source.name}</h5>
-                      <p className="card-text text-muted small" style={{lineHeight: 1.5}}>
-                        {source.description}
-                      </p>
-                      <a 
-                        href={source.url} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="btn btn-outline-primary btn-sm"
-                      >
-                        <i className="bi bi-box-arrow-up-right me-1"></i>Visit Website
-                      </a>
-                    </div>
+          {activeTab === 'methodology' && (
+            <div className="fade-in-up">
+              <div className="card border-0 shadow-sm rounded-4 mb-4">
+                <div className="card-body p-4">
+                  <h5 className="fw-bold text-primary mb-2">Climate Zone Classification</h5>
+                  <p className="text-muted mb-3" style={{ fontSize: 15 }}>
+                    Districts across India are categorized into six climate regimes based on temperature, humidity,
+                    solar radiation, and thermal comfort criteria.
+                  </p>
+                  <div className="row g-3">
+                    {climateZones.map(zone => (
+                      <div key={zone.name} className="col-md-6 col-lg-4">
+                        <div className="p-3 rounded-3 border bg-light h-100">
+                          <div className="d-flex align-items-center gap-2 mb-2">
+                            <span
+                              style={{
+                                width: 14,
+                                height: 14,
+                                borderRadius: 4,
+                                background: zone.color,
+                                display: 'inline-block',
+                                flexShrink: 0
+                              }}
+                            />
+                            <strong className="text-dark">{zone.name}</strong>
+                          </div>
+                          <p className="text-muted small mb-0">{zone.summary}</p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
-
-      <style>{`
-        .hover-lift {
-          transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
-        }
-        .hover-lift:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
-        }
-        .nav-pills .nav-link {
-          border-radius: 50px;
-          padding: 0.75rem 1.5rem;
-          font-weight: 500;
-          transition: all 0.2s ease-in-out;
-        }
-        .nav-pills .nav-link:hover {
-          transform: translateY(-1px);
-        }
-        .card {
-          transition: all 0.2s ease-in-out;
-        }
-        .badge {
-          font-size: 0.8rem;
-          padding: 0.5rem 0.75rem;
-        }
-      `}</style>
     </div>
   );
 }

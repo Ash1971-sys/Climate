@@ -50,23 +50,10 @@ const getDesignConditions = (req, res) => {
         console.log('Matched row keys:', Object.keys(match));
         console.log('Matched row:', match);
 
-        // Robustly find the Source column (case-insensitive, trimmed)
-        let source = null;
-        for (const key of Object.keys(match)) {
-            if (key && key.trim().toLowerCase() === 'source') {
-                source = match[key];
-                break;
-            }
-        }
-        if (!source && match.__EMPTY_3) {
-            source = match.__EMPTY_3;
-        }
-
         // Use the actual keys from the Excel file as seen in the debug output
         const responseData = {
             district_json: (match.District_json || '').trim(),
             state_json: (match.State_json || '').trim(),
-            source: match.Source,
             designConditions: {
                 Heating: {
                     "99.60%": {

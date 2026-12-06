@@ -3,13 +3,13 @@ import * as d3 from 'd3';
 import { feature, mesh } from 'topojson-client';
 
 const CLIMATE_COLORS = {
-  'Hot_dry': '#FF0000',
-  'Hot_humid': '#800000',
-  'Composite_1': '#FFDB58',
-  'Composite_2': '#ffa700',
-  'Temperate': '#00FFFF',
-  'Cold': '#0A3CCF',
-  '': 'pink',
+  'Hot_dry': '#ef4444',
+  'Hot_humid': '#991b1b',
+  'Composite_1': '#facc15',
+  'Composite_2': '#f97316',
+  'Temperate': '#06b6d4',
+  'Cold': '#1d4ed8',
+  '': '#e2e8f0',
 };
 
 const LEGEND_LABELS = {
@@ -21,122 +21,176 @@ const LEGEND_LABELS = {
   'Cold': 'Cold',
 };
 
+const MAP_WIDTH = 420;
+const MAP_HEIGHT = 360;
+
 export default function IndiaMapMobile({ onDistrictClick, onDistrictHover }) {
-  const svgRef = useRef();
+  const svgRef = useRef(null);
   const [climateTypes, setClimateTypes] = useState({});
-  const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+  const [mapReady, setMapReady] = useState(false);
+
+  const clickCbRef = useRef(onDistrictClick);
+  const hoverCbRef = useRef(onDistrictHover);
+  const climateRef = useRef(climateTypes);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/epw/climate-types`)
-      .then(res => res.json())
+    clickCbRef.current = onDistrictClick;
+  }, [onDistrictClick]);
+
+  useEffect(() => {
+    hoverCbRef.current = onDistrictHover;
+  }, [onDistrictHover]);
+
+  useEffect(() => {
+    climateRef.current = climateTypes;
+  }, [climateTypes]);
+
+  useEffect(() => {
+    const baseUrl = import.meta.env.VITE_API_URL ?? '';
+    fetch(`${baseUrl}/api/epw/climate-types`)
+      .then((res) => res.json())
       .then(setClimateTypes)
       .catch(() => setClimateTypes({}));
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     d3.json('/india.json').then((topology) => {
+      if (cancelled || !svgRef.current) return;
+
       const india = feature(topology, topology.objects.districts);
-      const container = svgRef.current.parentElement;
-      const width = container.offsetWidth;
-      const height = container.offsetHeight;
-      const projection = d3.geoMercator().fitSize([width, height], india);
+      const projection = d3.geoMercator().fitExtent(
+        [[8, 8], [MAP_WIDTH - 8, MAP_HEIGHT - 8]],
+        india
+      );
       const path = d3.geoPath().projection(projection);
-      const svg = d3.select(svgRef.current)
-        .attr('width', width)
-        .attr('height', height)
-        .attr('viewBox', `0 0 ${width} ${height}`)
+
+      const svg = d3
+        .select(svgRef.current)
+        .attr('viewBox', `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`)
         .attr('preserveAspectRatio', 'xMidYMid meet');
+
       svg.selectAll('*').remove();
-      svg.selectAll('path.district')
+
+      const getDistrictColor = (d) => {
+        const district = (d.properties.district || '').trim().toLowerCase();
+        const state = (d.properties.st_nm || '').trim().toLowerCase();
+        const climate = climateRef.current[`${district}|${state}`] || '';
+        return CLIMATE_COLORS[climate] || '#e2e8f0';
+      };
+
+      svg
+        .selectAll('path.district')
         .data(india.features)
         .join('path')
         .attr('class', 'district')
         .attr('d', path)
-        .attr('fill', d => {
-          const district = (d.properties.district || '').trim().toLowerCase();
-          const state = (d.properties.st_nm || '').trim().toLowerCase();
-          const key = `${district}|${state}`;
-          const climate = climateTypes[key] || '';
-          return CLIMATE_COLORS[climate] || '#e0e0e0';
-        })
-        .attr('stroke', '#fff')
-        .attr('stroke-width', 0.5)
+        .attr('fill', getDistrictColor)
+        .attr('stroke', '#ffffff')
+        .attr('stroke-width', 0.45)
+        .style('cursor', 'pointer')
+        .style('transition', 'fill 0.14s ease')
         .on('mouseover', function (event, d) {
-          d3.select(this).attr('fill', '#ffcc00');
-          if (onDistrictHover) onDistrictHover(d.properties.district, d.properties.st_nm);
+          d3.select(this).attr('fill', '#fbbf24');
+          if (hoverCbRef.current) hoverCbRef.current(d.properties.district, d.properties.st_nm);
         })
         .on('mouseout', function (event, d) {
-          const district = (d.properties.district || '').trim();
-          const state = (d.properties.st_nm || '').trim();
-          const key = `${district}|${state}`;
-          const climate = climateTypes[key] || '';
-          d3.select(this).attr('fill', CLIMATE_COLORS[climate] || '#b3d1ff');
-          if (onDistrictHover) onDistrictHover(null, null);
+          d3.select(this).attr('fill', getDistrictColor(d));
+          if (hoverCbRef.current) hoverCbRef.current(null, null);
         })
         .on('click', function (event, d) {
-          if (onDistrictClick) onDistrictClick(d.properties.district, d.properties.st_nm);
+          if (clickCbRef.current) clickCbRef.current(d.properties.district, d.properties.st_nm);
         });
+
       if (topology.objects.states) {
         const stateMesh = mesh(topology, topology.objects.states, (a, b) => a !== b);
-        svg.append('path')
+        svg
+          .append('path')
           .datum(stateMesh)
           .attr('d', path)
           .attr('fill', 'none')
-          .attr('stroke', '#000')
-          .attr('stroke-width', 2)
-          .attr('stroke-opacity', 0.3)
+          .attr('stroke', '#0f172a')
+          .attr('stroke-width', 1)
+          .attr('stroke-opacity', 0.28)
           .attr('pointer-events', 'none');
       }
+
       if (topology.objects.districts) {
         const countryMesh = mesh(topology, topology.objects.districts, (a, b) => a === b);
-        svg.append('path')
+        svg
+          .append('path')
           .datum(countryMesh)
           .attr('d', path)
           .attr('fill', 'none')
-          .attr('stroke', '#000')
-          .attr('stroke-width', 2)
+          .attr('stroke', '#0f172a')
+          .attr('stroke-width', 1.2)
           .attr('stroke-opacity', 0.4)
           .attr('pointer-events', 'none');
       }
+
+      setMapReady(true);
     });
-  }, [onDistrictClick, onDistrictHover, climateTypes]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mapReady || !svgRef.current) return;
+    d3.select(svgRef.current)
+      .selectAll('path.district')
+      .attr('fill', (d) => {
+        const district = (d.properties.district || '').trim().toLowerCase();
+        const state = (d.properties.st_nm || '').trim().toLowerCase();
+        const climate = climateTypes[`${district}|${state}`] || '';
+        return CLIMATE_COLORS[climate] || '#e2e8f0';
+      });
+  }, [climateTypes, mapReady]);
 
   return (
-    <div style={{ width: '100%', height: '65vh', margin: 0, padding: 0, position: 'relative' }}>
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
       <svg
         ref={svgRef}
-        style={{ width: '100%', height: '100%', display: 'block', background: 'transparent', borderRadius: 0 }}
-        preserveAspectRatio="xMidYMid meet"
-      ></svg>
-      <div style={{
-        background: '#fff',
-        border: '1px solid #ddd',
-        borderRadius: 7,
-        padding: '6px 4px',
-        margin: '10px 0 0 0',
-        boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-        fontSize: 12,
-        width: '100%',
-        maxWidth: 340,
-        display: 'block',
-        zIndex: 10,
-      }}>
-        <b style={{ fontSize: 13, marginBottom: 6, display: 'block' }}>Climate Type Legend</b>
+        style={{ width: '100%', maxWidth: 360, maxHeight: 330, height: 'auto', display: 'block' }}
+      />
+      <div
+        className="climate-legend"
+        style={{
+          background: '#fff',
+          border: '1px solid #e2e8f0',
+          borderRadius: 10,
+          padding: '8px 12px',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)',
+          fontSize: 12,
+          width: '100%',
+          maxWidth: 340,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: '4px 10px',
+        }}
+      >
+        <div style={{ gridColumn: '1 / -1', fontWeight: 700, fontSize: 12, color: '#0f172a', marginBottom: 2 }}>
+          Climate Zones
+        </div>
         {Object.entries(LEGEND_LABELS).map(([key, label]) => (
-          <div key={key} style={{ display: 'flex', alignItems: 'center', marginBottom: 5 }}>
-            <span style={{
-              display: 'inline-block',
-              width: 14,
-              height: 14,
-              background: CLIMATE_COLORS[key],
-              border: '1px solid #bbb',
-              borderRadius: 3,
-              marginRight: 6,
-            }}></span>
-            <span style={{ fontSize: 12 }}>{label}</span>
+          <div key={key} style={{ display: 'flex', alignItems: 'center' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                width: 12,
+                height: 12,
+                background: CLIMATE_COLORS[key],
+                border: '1px solid rgba(15,23,42,0.18)',
+                borderRadius: 3,
+                marginRight: 6,
+                flexShrink: 0,
+              }}
+            />
+            <span style={{ fontSize: 11.5, color: '#334155' }}>{label}</span>
           </div>
         ))}
       </div>
     </div>
   );
-} 
+}

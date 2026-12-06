@@ -142,8 +142,8 @@ Ensure you have the following installed:
 
 #### 1. Clone the Repository
 ```bash
-git clone https://github.com/Ash1971-sys/Indian_Climate_Analysis.git
-cd Indian_Climate_Analysis
+git clone https://github.com/Ash1971-sys/Climate.git
+cd Climate
 ```
 
 #### 2. Start the Backend API Server
@@ -193,18 +193,15 @@ The Node.js/Express backend provides REST endpoints for district climate analyti
 
 ---
 
-## 📚 Data Sources & References
+## 📚 Methodology & Standards
 
 ### Meteorological Datasets
-- **ISHRAE** — [Indian Society of Heating, Refrigerating and Air Conditioning Engineers](https://www.ishrae.in/)
-- **ASHRAE** — [American Society of Heating, Refrigerating and Air-Conditioning Engineers](https://www.ashrae.org/)
-- **COLBE** — [Climate and Outdoor Laboratory for Building Engineering](https://colbe.bath.ac.uk/)
+- Hourly typical meteorological year datasets curated across 700+ Indian districts in **EPW**, **BINM**, and **CSV** formats.
 
-### Standards & Guidelines
-The climate zone classifications and thermal performance criteria integrated into this platform align with established national and international building standards:
-- **Energy Conservation Building Code (ECBC)** — Bureau of Energy Efficiency (BEE), India
-- **National Building Code of India (NBC)** — Bureau of Indian Standards (BIS)
-- **ASHRAE Standard 55** — Thermal Environmental Conditions for Human Occupancy
+### Climate Classification & Thermal Comfort
+The climate zone classifications and thermal performance criteria integrated into this platform cover:
+- Six distinct Indian climate regimes: **Hot-dry**, **Hot-humid**, **Composite-dry**, **Composite-humid**, **Temperate**, and **Cold**
+- Psychrometric comfort zones and passive building design strategies (natural ventilation, evaporative cooling, thermal mass, and solar shading)
 
 ---
 
@@ -230,4 +227,4 @@ Contributions, bug reports, and feature suggestions are welcome!
 
 ## 📄 License
 
-This project is licensed for academic, research, and non-commercial design use. See individual file headers for underlying libraries (e.g. PsychroLib).
+This project is licensed for academic, research, and non-commercial design use. Developed by **Ashmit Rana**.
