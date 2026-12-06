@@ -7,12 +7,12 @@
 [![Python](https://img.shields.io/badge/Python-3.8%2B-3776ab?logo=python&logoColor=white)](https://www.python.org/)
 [![D3.js](https://img.shields.io/badge/D3.js-7.9.0-f9a03c?logo=d3.js&logoColor=white)](https://d3js.org/)
 [![Plotly](https://img.shields.io/badge/Plotly.js-3.0.1-3f4f75?logo=plotly&logoColor=white)](https://plotly.com/javascript/)
-[![Project](https://img.shields.io/badge/Type-Individual_Project-blueviolet)]()
+[![Project](https://img.shields.io/badge/Type-Solo_Project-blueviolet)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An independent, interactive full-stack geospatial climate analytics and passive building design platform covering **700+ districts across India**.
+An independent, solo-engineered interactive full-stack geospatial climate analytics and passive building design platform covering **700+ districts across India**.
 
-Developed by **Ashmit Rana**, this project combines a high-performance React/Vite web application, a Node.js/Express API backend, and an advanced Python bioclimatic analysis engine to deliver intuitive district-level climate intelligence, psychrometric visualizations, and verified meteorological dataset downloads.
+Architected, developed, and maintained as a solo project by **Ashmit Rana**, this platform combines a high-performance React/Vite web application, a Node.js/Express API backend, and an advanced Python bioclimatic analysis engine to deliver intuitive district-level climate intelligence, psychrometric visualizations, and verified meteorological dataset downloads.
 
 ---
 
@@ -200,16 +200,18 @@ The Node.js/Express backend provides REST endpoints for district climate analyti
 - **ASHRAE** — [American Society of Heating, Refrigerating and Air-Conditioning Engineers](https://www.ashrae.org/)
 - **COLBE** — [Climate and Outdoor Laboratory for Building Engineering](https://colbe.bath.ac.uk/)
 
-### Scientific Reference & Methodology
-The climate zone classification criteria and building thermal performance benchmarks implemented in this platform reference published scientific research:
-> **R. Gupta, J. Mathur, and V. Garg**, *"A criteria-based climate classification approach considering clustering and building thermal performance: Case of India"*, **Building and Environment**, vol. 270, p. 112512, 2025. [DOI: 10.1016/j.buildenv.2024.112512](https://doi.org/10.1016/j.buildenv.2024.112512)
+### Standards & Guidelines
+The climate zone classifications and thermal performance criteria integrated into this platform align with established national and international building standards:
+- **Energy Conservation Building Code (ECBC)** — Bureau of Energy Efficiency (BEE), India
+- **National Building Code of India (NBC)** — Bureau of Indian Standards (BIS)
+- **ASHRAE Standard 55** — Thermal Environmental Conditions for Human Occupancy
 
 ---
 
-## 👨‍💻 Creator & Developer
+## 👨‍💻 Creator & Solo Developer
 
 **Ashmit Rana**  
-*Creator & Lead Developer*  
+*Creator & Solo Full-Stack Developer*  
 - **Email**: [ashmitrana71@gmail.com](mailto:ashmitrana71@gmail.com)  
 - **GitHub**: [Ash1971-sys](https://github.com/Ash1971-sys)  
 
