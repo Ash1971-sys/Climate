@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const axios = require('axios');
+const { getCachedEpwText } = require('../utils/epwCache');
 
 // POST /api/epw/psychrometry/save-svg
 exports.savePsychrometrySVG = async (req, res) => {
@@ -18,8 +18,7 @@ exports.savePsychrometrySVG = async (req, res) => {
     }
     let epwDataRaw;
     try {
-        const response = await axios.get(epwDriveUrl);
-        epwDataRaw = response.data;
+        epwDataRaw = await getCachedEpwText(epwDriveUrl);
     } catch (err) {
         return res.status(404).send('EPW file could not be downloaded');
     }

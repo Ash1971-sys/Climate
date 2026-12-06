@@ -61,6 +61,26 @@ D. Shared Map Config & Bento UI Redesign (Light/Dark Theme)
 - Restyled frontend/src/About.jsx and frontend/src/HowToUse.jsx in the
   matching Bento Light/Dark theme.
 
+E. Bundle Optimization, Web Worker, 2D/3D Studio & Backend Caching
+- Removed monolithic libraries (plotly.js-dist, plotly.js-dist-min, d3,
+  react-feather) and external CDNs from frontend/index.html; switched to
+  compile-time @tailwindcss/vite and self-hosted @fontsource fonts.
+- Split India map boundaries into lightweight india-states.topo.json
+  (~15 KB brotli), districts-index.json, and 36 lazy per-state TopoJSON
+  files under frontend/public/states/.
+- Added rollup manualChunks, Gzip + Brotli compression, and bundle
+  treemap report (dist/stats.html) in frontend/vite.config.js.
+- Added frontend/src/workers/climate.worker.js and climateClient.js for
+  off-main-thread TopoJSON parsing, 8,760-hour EPW aggregation, browser
+  telemetry caching, and hover prefetching.
+- Built DistrictStudioDrawer.jsx with modular ECharts 2D plots
+  (District2DPlots.jsx) and lazy-loaded Three.js WebGL 3D plots
+  (District3DPlots.jsx), complete with axis labels, legends, and
+  WebGL context cleanup on drawer close.
+- Added shared EPW LRU caching + gzip response compression in
+  backend/utils/epwCache.js and epwController.js, and in-memory Excel
+  indexing in backend/controllers/designConditionsController.js.
+
 ========================================================================
 2. PROCESS & LOCAL RUN STEPS
 ========================================================================

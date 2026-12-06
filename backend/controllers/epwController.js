@@ -1,9 +1,8 @@
-const fs = require('fs');
-const path = require('path');
 const fetch = require('node-fetch');
-const axios = require('axios');
+const zlib = require('zlib');
+const { getCachedEpwText } = require('../utils/epwCache');
 
-// GET /api/epw/:filename - Return raw EPW file content
+// GET /api/epw/:filename - Return raw EPW file content (cached & gzipped)
 exports.getEpwFile = async (req, res) => {
     const epwDriveUrl = req.epwDriveUrl;
     if (!epwDriveUrl) {
@@ -11,12 +10,28 @@ exports.getEpwFile = async (req, res) => {
     }
     let data;
     try {
-        const response = await axios.get(epwDriveUrl);
-        data = response.data;
+        data = await getCachedEpwText(epwDriveUrl);
     } catch (err) {
         return res.status(404).json({ error: 'EPW file could not be downloaded' });
     }
-    res.json({ filename: req.params.filename, data });
+
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    const payload = JSON.stringify({ filename: req.params.filename, data });
+    const acceptEncoding = req.headers['accept-encoding'] || '';
+    if (acceptEncoding.includes('gzip')) {
+        zlib.gzip(payload, (err, compressed) => {
+            if (err) {
+                res.setHeader('Content-Type', 'application/json');
+                return res.send(payload);
+            }
+            res.setHeader('Content-Type', 'application/json');
+            res.setHeader('Content-Encoding', 'gzip');
+            return res.send(compressed);
+        });
+        return;
+    }
+    res.setHeader('Content-Type', 'application/json');
+    res.send(payload);
 };
 
 // Use the generated mapping files for file IDs

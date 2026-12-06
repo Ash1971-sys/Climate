@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTheme } from "./useTheme";
+import Icon from "./components/Icon";
 
 const navItems = [
   { label: "Explorer", to: "/", icon: "explore" },
@@ -19,7 +20,7 @@ export default function VerticalNavbar({
   const isHome = location.pathname === "/";
 
   return (
-    <header className="bento-card rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-gutter-md transition-colors duration-theme-switch">
+    <header className="bento-card rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-gutter-md transition-colors duration-200">
       {/* Left: Brand + Live Telemetry Pill */}
       <div className="flex items-center gap-gutter-md flex-wrap">
         <Link to="/" className="flex items-center gap-2.5 no-underline">
@@ -73,15 +74,13 @@ export default function VerticalNavbar({
               <Link
                 key={item.to}
                 to={item.to}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md no-underline transition-colors duration-state-change ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-md no-underline transition-colors duration-150 ${
                   isActive
                     ? "bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm"
                     : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
                 }`}
               >
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                  {item.icon}
-                </span>
+                <Icon name={item.icon} className="w-3.5 h-3.5" />
                 <span>{item.label}</span>
               </Link>
             );
@@ -103,7 +102,7 @@ export default function VerticalNavbar({
                   type="button"
                   aria-selected={selected}
                   onClick={() => onSelectRegion(region)}
-                  className={`px-2.5 py-1 rounded-full font-label text-label-md transition-colors duration-state-change cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-full font-label text-label-md transition-colors duration-150 cursor-pointer ${
                     selected
                       ? "bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm"
                       : "bg-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
@@ -123,11 +122,9 @@ export default function VerticalNavbar({
           <button
             type="button"
             onClick={onQuickExport}
-            className="inline-flex items-center justify-center gap-gutter-sm px-3.5 py-2 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-colors duration-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container cursor-pointer"
+            className="inline-flex items-center justify-center gap-gutter-sm px-3.5 py-2 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-colors duration-150 hover:bg-light-surface-container dark:hover:bg-dark-surface-container cursor-pointer"
           >
-            <span className="material-symbols-outlined text-headline-md text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">
-              download
-            </span>
+            <Icon name="download" className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant" />
             <span>Export / Data</span>
           </button>
         )}
@@ -139,21 +136,17 @@ export default function VerticalNavbar({
           aria-checked={isDark}
           aria-label="Toggle Light and Dark theme"
           onClick={toggleTheme}
-          className="relative inline-flex items-center justify-between w-[68px] h-9 p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline transition-colors duration-theme-switch cursor-pointer"
+          className="relative inline-flex items-center justify-between w-[68px] h-9 p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline transition-colors duration-200 cursor-pointer"
         >
           <span
-            className="absolute left-1 w-7 h-7 rounded-full bg-light-surface dark:bg-dark-surface shadow-sm transition-transform duration-theme-switch"
+            className="absolute left-1 w-7 h-7 rounded-full bg-light-surface dark:bg-dark-surface shadow-sm transition-transform duration-200"
             style={{ transform: isDark ? "translateX(30px)" : "translateX(0px)" }}
           />
           <span className="relative z-10 w-7 h-7 flex items-center justify-center text-solar-amber dark:text-dark-on-surface-variant">
-            <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
-              light_mode
-            </span>
+            <Icon name="light_mode" className="w-4 h-4" />
           </span>
           <span className="relative z-10 w-7 h-7 flex items-center justify-center text-light-on-surface-variant dark:text-luminous-aqua">
-            <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
-              dark_mode
-            </span>
+            <Icon name="dark_mode" className="w-4 h-4" />
           </span>
         </button>
       </div>

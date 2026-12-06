@@ -1,225 +1,281 @@
-import React, { useEffect, useRef, useState } from 'react';
-import * as d3 from 'd3';
-import { feature, mesh } from 'topojson-client';
-import { CLIMATE_COLORS, LEGEND_LABELS, getDistrictClimateColor } from './climateConfig';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { geoMercator, geoPath } from 'd3-geo';
+import {
+  CLIMATE_COLORS,
+  FEATURED_PINS,
+  LEGEND_LABELS,
+  getDistrictClimateColor,
+  getStateDominantColor,
+  slugifyState,
+} from './climateConfig';
 import { useTheme } from './useTheme';
+import { runWorkerTask } from './workers/climateClient';
+import Icon from './components/Icon';
 
 const MAP_WIDTH = 560;
 const MAP_HEIGHT = 420;
 
 export default function IndiaMap({ onDistrictClick, onDistrictHover, onDistrictsLoaded }) {
-  const svgRef = useRef(null);
   const containerRef = useRef(null);
-  const [climateTypes, setClimateTypes] = useState({});
-  const [mapReady, setMapReady] = useState(false);
+  const stateCacheRef = useRef(new Map());
   const { isDark } = useTheme();
 
-  const clickCbRef = useRef(onDistrictClick);
-  const hoverCbRef = useRef(onDistrictHover);
-  const loadedCbRef = useRef(onDistrictsLoaded);
-  const climateRef = useRef(climateTypes);
-  const darkRef = useRef(isDark);
+  const [climateTypes, setClimateTypes] = useState({});
+  const [statesGeo, setStatesGeo] = useState(null);
+  const [activeState, setActiveState] = useState(null);
+  const [districtsGeo, setDistrictsGeo] = useState(null);
+  const [loadingState, setLoadingState] = useState(false);
+  const [hoveredKey, setHoveredKey] = useState(null);
+  const [tooltip, setTooltip] = useState({ visible: false, text: '', x: 0, y: 0 });
 
-  useEffect(() => {
-    clickCbRef.current = onDistrictClick;
-  }, [onDistrictClick]);
-
-  useEffect(() => {
-    hoverCbRef.current = onDistrictHover;
-  }, [onDistrictHover]);
-
-  useEffect(() => {
-    loadedCbRef.current = onDistrictsLoaded;
-  }, [onDistrictsLoaded]);
-
-  useEffect(() => {
-    climateRef.current = climateTypes;
-  }, [climateTypes]);
-
-  useEffect(() => {
-    darkRef.current = isDark;
-  }, [isDark]);
-
-  useEffect(() => {
-    const baseUrl = import.meta.env.VITE_API_URL ?? '';
-    fetch(`${baseUrl}/api/epw/climate-types`)
-      .then((res) => res.json())
-      .then(setClimateTypes)
-      .catch(() => setClimateTypes({}));
-  }, []);
-
-  // Build SVG map once on mount
+  // Load climate zone mapping + lightweight state boundaries + search index
   useEffect(() => {
     let cancelled = false;
-    d3.json('/india.json').then((topology) => {
-      if (cancelled || !svgRef.current) return;
+    const baseUrl = import.meta.env.VITE_API_URL ?? '';
 
-      const india = feature(topology, topology.objects.districts);
-      if (loadedCbRef.current) {
-        const list = india.features
-          .map((f) => ({
-            district: (f.properties?.district || '').trim(),
-            state: (f.properties?.st_nm || '').trim(),
-          }))
-          .filter((d) => d.district)
-          .sort((a, b) => a.district.localeCompare(b.district));
-        loadedCbRef.current(list);
-      }
+    fetch(`${baseUrl}/api/epw/climate-types`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setClimateTypes(data || {});
+      })
+      .catch(() => {
+        if (!cancelled) setClimateTypes({});
+      });
 
-      const projection = d3.geoMercator().fitExtent(
-        [[10, 10], [MAP_WIDTH - 10, MAP_HEIGHT - 10]],
-        india
-      );
-      const path = d3.geoPath().projection(projection);
+    fetch('/india-states.topo.json')
+      .then((res) => res.json())
+      .then((topology) =>
+        runWorkerTask('PARSE_TOPO', {
+          topology,
+          objectName: 'states',
+          includeStateMesh: false,
+          includeCountryMesh: false,
+        })
+      )
+      .then((res) => {
+        if (!cancelled) setStatesGeo(res.geo);
+      })
+      .catch(() => {});
 
-      const svg = d3
-        .select(svgRef.current)
-        .attr('viewBox', `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`)
-        .attr('preserveAspectRatio', 'xMidYMid meet');
-
-      svg.selectAll('*').remove();
-
-      const getDistrictColor = (d) => getDistrictClimateColor(d, climateRef.current);
-
-      const positionTooltip = (event) => {
-        const host = containerRef.current;
-        if (!host) return;
-        const [px, py] = d3.pointer(event, host);
-        const tooltipEl = document.getElementById('tooltip');
-        if (!tooltipEl) return;
-        const maxLeft = Math.max(12, host.clientWidth - 210);
-        tooltipEl.style.left = `${Math.min(px + 14, maxLeft)}px`;
-        tooltipEl.style.top = `${Math.max(8, py - 38)}px`;
-      };
-
-      svg
-        .selectAll('path.district')
-        .data(india.features)
-        .join('path')
-        .attr('class', 'district')
-        .attr('d', path)
-        .attr('fill', getDistrictColor)
-        .attr('stroke', darkRef.current ? '#0F172A' : '#FFFFFF')
-        .attr('stroke-width', 0.45)
-        .style('cursor', 'pointer')
-        .style('transition', 'fill 140ms ease, stroke-width 140ms ease')
-        .on('mouseover', function (event, d) {
-          d3.select(this)
-            .attr('fill', '#2DD4BF')
-            .attr('stroke', darkRef.current ? '#F8FAFC' : '#0F172A')
-            .attr('stroke-width', 1.2)
-            .raise();
-
-          const tooltipEl = document.getElementById('tooltip');
-          if (tooltipEl) {
-            tooltipEl.style.display = 'block';
-            const distLabel = d.properties?.district || '';
-            const stateLabel = d.properties?.st_nm ? ` · ${d.properties.st_nm}` : '';
-            tooltipEl.textContent = `${distLabel}${stateLabel}`;
-            positionTooltip(event);
-          }
-
-          if (hoverCbRef.current) {
-            hoverCbRef.current(d.properties.district, d.properties.st_nm);
+    if (onDistrictsLoaded) {
+      fetch('/districts-index.json')
+        .then((res) => res.json())
+        .then((list) => {
+          if (!cancelled && Array.isArray(list)) {
+            onDistrictsLoaded(list.map((item) => ({ district: item.d, state: item.s, slug: item.slug })));
           }
         })
-        .on('mousemove', function (event) {
-          positionTooltip(event);
-        })
-        .on('mouseout', function (event, d) {
-          d3.select(this)
-            .attr('fill', getDistrictColor(d))
-            .attr('stroke', darkRef.current ? '#0F172A' : '#FFFFFF')
-            .attr('stroke-width', 0.45);
-
-          const tooltipEl = document.getElementById('tooltip');
-          if (tooltipEl) {
-            tooltipEl.style.display = 'none';
-          }
-          if (hoverCbRef.current) {
-            hoverCbRef.current(null, null);
-          }
-        })
-        .on('click', function (event, d) {
-          if (clickCbRef.current) {
-            clickCbRef.current(d.properties.district, d.properties.st_nm);
-          }
-        });
-
-      if (topology.objects.states) {
-        const stateMesh = mesh(topology, topology.objects.states, (a, b) => a !== b);
-        svg
-          .append('path')
-          .datum(stateMesh)
-          .attr('class', 'state-mesh')
-          .attr('d', path)
-          .attr('fill', 'none')
-          .attr('stroke', darkRef.current ? '#94A3B8' : '#0F172A')
-          .attr('stroke-width', 1)
-          .attr('stroke-opacity', 0.3)
-          .attr('pointer-events', 'none');
-      }
-
-      if (topology.objects.districts) {
-        const countryMesh = mesh(topology, topology.objects.districts, (a, b) => a === b);
-        svg
-          .append('path')
-          .datum(countryMesh)
-          .attr('class', 'country-mesh')
-          .attr('d', path)
-          .attr('fill', 'none')
-          .attr('stroke', darkRef.current ? '#CBD5E1' : '#0F172A')
-          .attr('stroke-width', 1.2)
-          .attr('stroke-opacity', 0.42)
-          .attr('pointer-events', 'none');
-      }
-
-      setMapReady(true);
-    });
+        .catch(() => {});
+    }
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onDistrictsLoaded]);
 
-  // Recolor districts when climateTypes or theme updates
-  useEffect(() => {
-    if (!mapReady || !svgRef.current) return;
-    const svg = d3.select(svgRef.current);
-    svg
-      .selectAll('path.district')
-      .attr('fill', (d) => getDistrictClimateColor(d, climateTypes))
-      .attr('stroke', isDark ? '#0F172A' : '#FFFFFF');
-    svg.selectAll('path.state-mesh').attr('stroke', isDark ? '#94A3B8' : '#0F172A');
-    svg.selectAll('path.country-mesh').attr('stroke', isDark ? '#CBD5E1' : '#0F172A');
-  }, [climateTypes, isDark, mapReady]);
+  // Compute projection & SVG paths cleanly for either All-India States or drilled-in State Districts
+  const { pathGen, projection, featuresToRender } = useMemo(() => {
+    const activeGeo = activeState && districtsGeo ? districtsGeo : statesGeo;
+    if (!activeGeo) {
+      return { pathGen: null, projection: null, featuresToRender: [] };
+    }
+    const proj = geoMercator().fitExtent([[14, 14], [MAP_WIDTH - 14, MAP_HEIGHT - 14]], activeGeo);
+    const pg = geoPath().projection(proj);
+    return { pathGen: pg, projection: proj, featuresToRender: activeGeo.features || [] };
+  }, [activeState, districtsGeo, statesGeo]);
+
+  const loadStateDistricts = async (stateName) => {
+    const slug = slugifyState(stateName);
+    if (!slug) return;
+    setActiveState(stateName);
+    if (stateCacheRef.current.has(slug)) {
+      setDistrictsGeo(stateCacheRef.current.get(slug));
+      return;
+    }
+    setLoadingState(true);
+    try {
+      const res = await fetch(`/states/${slug}.topo.json`);
+      if (!res.ok) throw new Error('State TopoJSON missing');
+      const topology = await res.json();
+      const parsed = await runWorkerTask('PARSE_TOPO', {
+        topology,
+        objectName: 'districts',
+        includeStateMesh: false,
+        includeCountryMesh: false,
+      });
+      stateCacheRef.current.set(slug, parsed.geo);
+      setDistrictsGeo(parsed.geo);
+    } catch {
+      setDistrictsGeo(null);
+    } finally {
+      setLoadingState(false);
+    }
+  };
+
+  const updateTooltipPos = (event, text) => {
+    const host = containerRef.current;
+    if (!host) return;
+    const rect = host.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    setTooltip({
+      visible: true,
+      text,
+      x: Math.min(Math.max(10, px + 14), Math.max(20, host.clientWidth - 210)),
+      y: Math.max(8, py - 38),
+    });
+  };
+
+  const isDistrictView = Boolean(activeState && districtsGeo);
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full flex flex-col items-center justify-center gap-gutter-md"
-    >
-      <div className="w-full flex items-center justify-center rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline p-3">
-        <svg
-          ref={svgRef}
-          className="w-full max-w-[460px] max-h-[370px] h-auto block"
-        />
+    <div ref={containerRef} className="relative w-full flex flex-col items-center gap-gutter-md">
+      {/* Map Viewport with fixed aspect-ratio for zero CLS */}
+      <div className="relative w-full aspect-[4/3] max-h-[380px] flex items-center justify-center rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline p-2 overflow-hidden">
+        {isDistrictView && (
+          <button
+            type="button"
+            onClick={() => {
+              setActiveState(null);
+              setDistrictsGeo(null);
+              setHoveredKey(null);
+              setTooltip((t) => ({ ...t, visible: false }));
+            }}
+            className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface font-label text-label-sm shadow-sm cursor-pointer hover:bg-light-primary-container dark:hover:bg-dark-primary-container"
+          >
+            <Icon name="arrow_back" className="w-3.5 h-3.5" />
+            <span>All States · {activeState}</span>
+          </button>
+        )}
+
+        {loadingState && (
+          <div className="absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline font-mono text-mono-sm text-light-primary dark:text-dark-primary">
+            Loading districts...
+          </div>
+        )}
+
+        {!pathGen ? (
+          <div className="w-full h-full rounded-md skeleton-shimmer" aria-label="Loading India climate map" />
+        ) : (
+          <svg
+            viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+            preserveAspectRatio="xMidYMid meet"
+            className="w-full h-full block select-none"
+            role="img"
+            aria-label={isDistrictView ? `District map of ${activeState}` : 'Interactive climate map of India'}
+          >
+            <g>
+              {featuresToRender.map((feat, idx) => {
+                const props = feat.properties || {};
+                const dPath = pathGen(feat);
+                if (!dPath) return null;
+
+                const stName = (props.st_nm || '').trim();
+                const distName = (props.district || '').trim();
+                const key = isDistrictView ? `${distName}|${stName}|${idx}` : `${stName}|${idx}`;
+                const isHovered = hoveredKey === key;
+
+                const baseFill = isDistrictView
+                  ? getDistrictClimateColor(feat, climateTypes)
+                  : getStateDominantColor(stName, climateTypes);
+
+                return (
+                  <path
+                    key={key}
+                    d={dPath}
+                    fill={isHovered ? '#2DD4BF' : baseFill}
+                    stroke={isHovered ? (isDark ? '#F8FAFC' : '#0F172A') : isDark ? '#0F172A' : '#FFFFFF'}
+                    strokeWidth={isHovered ? 1.4 : isDistrictView ? 0.55 : 0.9}
+                    style={{ cursor: 'pointer', transition: 'fill 140ms ease' }}
+                    onMouseEnter={(e) => {
+                      setHoveredKey(key);
+                      const label = isDistrictView ? `${distName} · ${stName}` : `${stName} (click to drill down)`;
+                      updateTooltipPos(e, label);
+                      if (isDistrictView && onDistrictHover) {
+                        onDistrictHover(distName, stName);
+                      }
+                    }}
+                    onMouseMove={(e) => {
+                      const label = isDistrictView ? `${distName} · ${stName}` : `${stName} (click to drill down)`;
+                      updateTooltipPos(e, label);
+                    }}
+                    onMouseLeave={() => {
+                      setHoveredKey(null);
+                      setTooltip((t) => ({ ...t, visible: false }));
+                      if (isDistrictView && onDistrictHover) {
+                        onDistrictHover(null, null);
+                      }
+                    }}
+                    onClick={() => {
+                      if (isDistrictView) {
+                        if (onDistrictClick) onDistrictClick(distName, stName);
+                      } else if (stName) {
+                        loadStateDistricts(stName);
+                      }
+                    }}
+                  />
+                );
+              })}
+            </g>
+
+            {/* Interactive City Pins on All-India View */}
+            {!isDistrictView &&
+              projection &&
+              FEATURED_PINS.map((pin) => {
+                const coords = projection([pin.lon, pin.lat]);
+                if (!coords) return null;
+                const [cx, cy] = coords;
+                return (
+                  <g
+                    key={pin.district}
+                    transform={`translate(${cx}, ${cy})`}
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={(e) => {
+                      updateTooltipPos(e, `${pin.district}, ${pin.state} · Click for 2D/3D Studio`);
+                      if (onDistrictHover) onDistrictHover(pin.district, pin.state);
+                    }}
+                    onMouseMove={(e) => updateTooltipPos(e, `${pin.district}, ${pin.state} · Click for 2D/3D Studio`)}
+                    onMouseLeave={() => {
+                      setTooltip((t) => ({ ...t, visible: false }));
+                      if (onDistrictHover) onDistrictHover(null, null);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onDistrictClick) onDistrictClick(pin.district, pin.state);
+                    }}
+                  >
+                    <circle r={7} fill={pin.color} opacity={0.28} />
+                    <circle
+                      r={4.2}
+                      fill={pin.color}
+                      stroke={isDark ? '#0F172A' : '#FFFFFF'}
+                      strokeWidth={1.4}
+                    />
+                  </g>
+                );
+              })}
+          </svg>
+        )}
+
+        {tooltip.visible && (
+          <div
+            className="glass-tooltip absolute pointer-events-none rounded-md border border-light-outline dark:border-dark-outline px-3 py-1.5 font-label text-label-sm text-light-on-surface dark:text-dark-on-surface z-20 whitespace-nowrap"
+            style={{ left: tooltip.x, top: tooltip.y }}
+          >
+            {tooltip.text}
+          </div>
+        )}
       </div>
 
-      {/* Horizontal Climate Legend Pill Bar */}
+      {/* Climate Legend Bar */}
       <div className="w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-3 py-2 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline">
         <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase">
           Climate Zones:
         </span>
         {Object.entries(LEGEND_LABELS).map(([key, label]) => (
           <div key={key} className="inline-flex items-center gap-1.5">
-            <span
-              className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
-              style={{ backgroundColor: CLIMATE_COLORS[key] }}
-            />
-            <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-              {label}
-            </span>
+            <span className="inline-block w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: CLIMATE_COLORS[key] }} />
+            <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">{label}</span>
           </div>
         ))}
       </div>

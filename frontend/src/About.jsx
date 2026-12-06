@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CLIMATE_COLORS, LEGEND_LABELS } from './climateConfig';
+import Icon from './components/Icon';
 
 const CLIMATE_DESCRIPTIONS = {
   Hot_dry: 'High daytime temperatures, low relative humidity, and large diurnal temperature swings.',
@@ -21,8 +22,8 @@ export default function About() {
     },
     {
       icon: 'monitoring',
-      title: 'Visual Analytics',
-      description: 'Interactive violin plots, solar radiation curves, wind profiles, and 8,760-hour heatmaps.',
+      title: '2D & 3D Analytics',
+      description: 'Modular canvas 2D suites plus lazy-loaded WebGL 3D topographic surfaces and atmospheric cubes.',
     },
     {
       icon: 'architecture',
@@ -38,8 +39,7 @@ export default function About() {
 
   return (
     <main className="flex flex-col gap-gutter-lg fade-in-up">
-      {/* Hero Bento Card */}
-      <section className="bento-card rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline p-6 sm:p-8 text-center transition-colors duration-theme-switch">
+      <section className="bento-card rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline p-6 sm:p-8 text-center transition-colors duration-200">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm mb-3">
           CREATED BY ASHMIT RANA
         </span>
@@ -51,7 +51,6 @@ export default function About() {
           <strong className="text-light-on-surface dark:text-dark-on-surface">Ashmit Rana</strong>.
         </p>
 
-        {/* Segmented Tabs */}
         <div
           role="tablist"
           aria-label="About sections"
@@ -95,9 +94,9 @@ export default function About() {
               platform bridges raw hourly meteorological files and practical passive architectural design across India.
             </p>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant m-0 leading-relaxed">
-              By unifying interactive D3 district maps, Plotly statistical distributions, 8,760-hour heatmaps,
-              Python-powered psychrometric strategy charts, and one-click EPW/BINM/CSV exports, practitioners get
-              immediate district-level climate intelligence.
+              By unifying compressed TopoJSON state/district drill-down maps, Web Worker climate aggregation, modular
+              ECharts 2D visualizations, lazy WebGL 3D plots, Python psychrometric charts, and EPW/BINM/CSV exports,
+              practitioners get immediate district-level climate intelligence.
             </p>
           </article>
 
@@ -107,10 +106,10 @@ export default function About() {
             </h2>
             <div className="p-3.5 rounded-md bg-light-primary-container dark:bg-dark-primary-container">
               <div className="font-mono text-headline-lg text-light-on-primary-container dark:text-dark-on-primary-container tabular-nums">
-                700+
+                723
               </div>
               <div className="font-body text-body-sm text-light-on-primary-container/80 dark:text-dark-on-primary-container/80">
-                Districts Mapped
+                Districts Across 36 States/UTs
               </div>
             </div>
             <div className="p-3.5 rounded-md bg-light-blue-container dark:bg-dark-blue-container">
@@ -126,7 +125,7 @@ export default function About() {
                 8,760 hrs
               </div>
               <div className="font-body text-body-sm text-light-on-amber-container/80 dark:text-dark-on-amber-container/80">
-                Hourly Psychrometric Engine
+                2D &amp; 3D Hourly Telemetry
               </div>
             </div>
           </article>
@@ -140,9 +139,7 @@ export default function About() {
               key={f.title}
               className="bento-card hover-lift rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline p-6 flex flex-col gap-2"
             >
-              <span className="material-symbols-outlined text-2xl text-monsoon-teal dark:text-luminous-aqua" aria-hidden="true">
-                {f.icon}
-              </span>
+              <Icon name={f.icon} className="w-7 h-7 text-monsoon-teal dark:text-luminous-aqua" />
               <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface m-0">
                 {f.title}
               </h2>
@@ -173,8 +170,8 @@ export default function About() {
                 </span>
               </div>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant m-0 leading-relaxed">
-                Designed and engineered the entire full-stack platform (React, D3.js, Plotly, Express, and Python
-                psychrometric computation engine) to make district-level climate analysis fast and accessible.
+                Designed and engineered the entire full-stack platform (React, modular ECharts, WebGL Three.js,
+                Express, and Python psychrometric engine) to make district-level climate analysis fast and accessible.
               </p>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-2">
                 <a
@@ -205,10 +202,7 @@ export default function About() {
               className="bento-card hover-lift rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline p-5 flex flex-col gap-2"
             >
               <div className="flex items-center gap-2.5">
-                <span
-                  className="w-3.5 h-3.5 rounded-sm shrink-0"
-                  style={{ backgroundColor: CLIMATE_COLORS[key] }}
-                />
+                <span className="w-3.5 h-3.5 rounded-sm shrink-0" style={{ backgroundColor: CLIMATE_COLORS[key] }} />
                 <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface m-0">
                   {label}
                 </h2>

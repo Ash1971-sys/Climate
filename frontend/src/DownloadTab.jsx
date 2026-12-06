@@ -8,7 +8,7 @@ const FILE_FORMATS = [
 
 function getDownloadUrl(district, format) {
   if (!district) return '#';
-  const baseUrl = import.meta.env.VITE_API_URL;
+  const baseUrl = import.meta.env.VITE_API_URL ?? '';
   if (format === 'epw') {
     return `${baseUrl}/api/epw/download/district/${encodeURIComponent(district)}`;
   }
